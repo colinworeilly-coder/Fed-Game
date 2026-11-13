@@ -299,5 +299,9 @@
     hit.addEventListener('pointerleave', function () { cross.setAttribute('visibility', 'hidden'); hideTip(); });
   }
 
-  root.FedCharts = { timeSeries: timeSeries, adas: adas, compare: compare, hideTip: hideTip };
+  root.FedCharts = {
+    timeSeries: timeSeries, adas: adas, compare: compare, hideTip: hideTip,
+    // Shared helpers, reused by the IS-LM game's charts.
+    util: { el: el, clamp: clamp, fmt: fmt, path: path, niceStep: niceStep, svgFor: svgFor, showTip: showTip, hideTip: hideTip, cssVar: cssVar, spread: spread }
+  };
 })(window);

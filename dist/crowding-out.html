@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- build:head -->
+<title>Crowding Out: A Fiscal and Monetary Policy Game</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Run fiscal and monetary policy in a closed economy and try to keep inflation and unemployment on target. A classroom game built on the IS-LM model in Mankiw's Macroeconomics. Play against the computer or with a partner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap">
+<style>
+/* Layout: a policy-room console. Wide chart + decision rail on the right,
+   the AD-AS diagram underneath, a newspaper band across the top.
+   Palette: banknote green-greys, one engraving-green accent; chart series
+   colors are validated for color-vision deficiency on these surfaces. */
+:root {
+  --bg: #edf1ed;
+  --surface: #fbfcfa;
+  --surface-2: #f3f6f2;
+  --ink: #13201a;
+  --ink-2: #46564e;
+  --muted: #74817a;
+  --line: #dbe2dc;
+  --axis: #b9c3bc;
+  --accent: #1d5c47;
+  --accent-hover: #164a39;
+  --accent-ink: #ffffff;
+  --accent-soft: #dde9e1;
+  --term: rgba(29, 92, 71, 0.055);
+  --pi: #eb6834;
+  --u: #2a78d6;
+  --i: #1baf7a;
+  --ad: #6250d6;
+  --sras: #008300;
+  --good: #0ca30c;
+  --good-ink: #006300;
+  --warn: #fab219;
+  --warn-ink: #8a5a00;
+  --crit: #d03b3b;
+  --zlb-ink: #c0352f;
+  --zlb-soft: rgba(208, 59, 59, 0.08);
+  --zlb-soft-2: rgba(208, 59, 59, 0.15);
+  --shadow: 0 1px 2px rgba(19, 32, 26, 0.06), 0 4px 16px rgba(19, 32, 26, 0.05);
+  --font-ui: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-news: "Newsreader", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --r: 10px;
+  --fs-xs: 0.75rem;
+  --fs-s: 0.8125rem;
+  --fs-m: 0.9375rem;
+  --fs-l: 1.125rem;
+  --fs-xl: 1.5rem;
+  --fs-xxl: 2.5rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b100e;
+    --surface: #141b18;
+    --surface-2: #19221e;
+    --ink: #e5ebe7;
+    --ink-2: #b1bdb6;
+    --muted: #7e8b84;
+    --line: #26302b;
+    --axis: #3b4741;
+    --accent: #63b892;
+    --accent-hover: #7ccaa5;
+    --accent-ink: #07130d;
+    --accent-soft: #1a2a22;
+    --term: rgba(99, 184, 146, 0.06);
+    --pi: #d95926;
+    --u: #3987e5;
+    --i: #199e70;
+    --ad: #9085e9;
+    --sras: #199e70;
+    --good-ink: #39c06a;
+    --warn-ink: #f2bb4a;
+    --zlb-ink: #f08a84;
+    --zlb-soft: rgba(240, 138, 132, 0.10);
+    --zlb-soft-2: rgba(240, 138, 132, 0.18);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b100e;
+  --surface: #141b18;
+  --surface-2: #19221e;
+  --ink: #e5ebe7;
+  --ink-2: #b1bdb6;
+  --muted: #7e8b84;
+  --line: #26302b;
+  --axis: #3b4741;
+  --accent: #63b892;
+  --accent-hover: #7ccaa5;
+  --accent-ink: #07130d;
+  --accent-soft: #1a2a22;
+  --term: rgba(99, 184, 146, 0.06);
+  --pi: #d95926;
+  --u: #3987e5;
+  --i: #199e70;
+  --ad: #9085e9;
+  --sras: #199e70;
+  --good-ink: #39c06a;
+  --warn-ink: #f2bb4a;
+  --zlb-ink: #f08a84;
+  --zlb-soft: rgba(240, 138, 132, 0.10);
+  --zlb-soft-2: rgba(240, 138, 132, 0.18);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--fs-m)/1.5 var(--font-ui);
+}
+button, input, select { font: inherit; color: inherit; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+b { font-weight: 600; }
+kbd {
+  font: 600 var(--fs-xs)/1 var(--font-ui);
+  padding: 2px 5px; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px; background: var(--surface-2); color: var(--ink-2);
+}
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.92em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding-block: 16px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px 24px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark { color: var(--accent); display: grid; }
+.brand-name { font: 700 var(--fs-xl)/1.1 var(--font-news); letter-spacing: -0.01em; }
+.brand { min-width: 0; }
+.brand-sub { font-size: var(--fs-s); color: var(--ink-2); max-width: 36ch; }
+.homelink { font-size: var(--fs-s); margin-bottom: -6px; }
+.homelink a { color: var(--ink-2); text-decoration: none; border-radius: 4px; }
+.homelink a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.term { justify-self: center; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.term-label { font-size: var(--fs-s); color: var(--ink-2); text-align: center; }
+.term-label > span:first-child { font-weight: 600; color: var(--ink); }
+.term-left { margin-left: 6px; }
+.pips { list-style: none; padding: 0; margin: 0; display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
+.pips li { width: 14px; height: 6px; border-radius: 2px; background: var(--line); }
+.pips li.done { background: var(--accent); }
+.pips li.now { background: var(--accent); opacity: 0.45; }
+.pips li.year { margin-left: 5px; }
+.topnav { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+
+.btn {
+  border: 1px solid transparent; border-radius: 8px; padding: 7px 12px;
+  font-size: var(--fs-s); font-weight: 600; cursor: pointer; background: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.btn.ghost { color: var(--ink-2); }
+.btn.ghost:hover { background: var(--accent-soft); color: var(--ink); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- news band ---------- */
+.news {
+  background: var(--surface);
+  border-top: 3px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 18px 12px;
+}
+.news-inner { display: grid; gap: 2px; }
+.news-meta {
+  display: flex; gap: 12px; align-items: baseline;
+  font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+}
+.news-paper { font: 700 var(--fs-s)/1 var(--font-news); letter-spacing: 0.02em; text-transform: none; color: var(--ink); }
+.news-head { font: 600 clamp(1.25rem, 1rem + 1.1vw, 1.75rem)/1.2 var(--font-news); letter-spacing: -0.005em; text-wrap: balance; }
+.news-deck { color: var(--ink-2); font-size: var(--fs-m); max-width: 95ch; }
+.news.flash .news-head { animation: ink 0.6s ease-out; }
+@keyframes ink { from { opacity: 0.25; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* ---------- main layout ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-areas:
+    "ts side"
+    "adas side"
+    "table table";
+  gap: 14px;
+  align-items: start;
+}
+.chart-card { grid-area: ts; }
+.side { grid-area: side; display: flex; flex-direction: column; gap: 14px; position: sticky; top: max(12px, env(safe-area-inset-top, 0px)); }
+.adas-card { grid-area: adas; }
+.table-card { grid-area: table; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  min-width: 0;
+}
+.card h2 { font-size: var(--fs-m); font-weight: 600; }
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 6px; }
+.eyebrow { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.card h2.eyebrow { font-size: var(--fs-xs); }
+
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-s); color: var(--ink-2); }
+.legend li, .compare-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; width: 16px; height: 0; border-top: 2.5px solid var(--ink); border-radius: 2px; }
+.key-pi { border-color: var(--pi); }
+.key-u { border-color: var(--u); }
+.key-i { border-color: var(--i); }
+.key-goal { border-top: 1.5px dashed var(--muted); }
+.key-ad { border-color: var(--ad); }
+.key-sras { border-color: var(--sras); }
+.key-lras { border-color: var(--ink); }
+.key-ghost { border-top: 1.5px dashed var(--muted); }
+.key-you { border-color: var(--ink); border-top-width: 3px; }
+.key-taylor { border-color: var(--accent); }
+.key-hold { border-top: 2px dashed var(--muted); }
+
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+#tsChart { min-height: 240px; }
+.chart-note { font-size: var(--fs-s); color: var(--ink-2); margin-top: 4px; }
+
+/* svg text and marks */
+.ax text, .lbl { fill: var(--muted); font: 400 11px var(--font-ui); font-variant-numeric: tabular-nums; }
+.ax line.grid { stroke: var(--line); stroke-width: 1; }
+.ax line.base { stroke: var(--axis); stroke-width: 1; }
+.ax .title { fill: var(--ink-2); font-size: 12px; font-weight: 500; }
+.term-shade { fill: var(--term); }
+.term-tag { fill: var(--accent); font: 600 11px var(--font-ui); letter-spacing: 0.04em; }
+.goal { stroke-width: 1.25; stroke-dasharray: 5 4; fill: none; }
+.goal.pi { stroke: var(--pi); }
+.goal.u { stroke: var(--u); }
+.series { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.series.pi { stroke: var(--pi); }
+.series.u { stroke: var(--u); }
+.series.i { stroke: var(--i); }
+.dot { stroke: var(--surface); stroke-width: 2; }
+.dot.pi { fill: var(--pi); }
+.dot.u { fill: var(--u); }
+.dot.i { fill: var(--i); }
+.endlbl, .eqm-lbl, .goalpt-lbl, .curve-lbl, .shock-lbl, .qe-lbl, .term-tag {
+  paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round;
+}
+.endlbl { font: 600 12px var(--font-ui); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.endlbl .nm { font-weight: 400; fill: var(--ink-2); }
+.qe-tick { fill: var(--i); opacity: 0.35; }
+.qe-lbl { fill: var(--ink-2); font: 500 10px var(--font-ui); }
+.shock-line { stroke: var(--crit); stroke-width: 1.25; }
+.shock-lbl { fill: var(--crit); font: 600 11px var(--font-ui); }
+.cross { stroke: var(--ink-2); stroke-width: 1; opacity: 0.5; }
+.hit { fill: transparent; cursor: crosshair; }
+
+.curve { fill: none; stroke-width: 2.25; stroke-linecap: round; }
+.curve.ad { stroke: var(--ad); }
+.curve.sras { stroke: var(--sras); }
+.curve.lras { stroke: var(--ink); }
+.curve.ghost { stroke-width: 1.25; stroke-dasharray: 4 4; opacity: 0.6; }
+.curve-lbl { font: 700 12px var(--font-ui); }
+.curve-lbl.ad { fill: var(--ad); }
+.curve-lbl.sras { fill: var(--sras); }
+.curve-lbl.lras { fill: var(--ink); }
+.eqm { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.trail { fill: var(--ink-2); }
+.trail-line { stroke: var(--ink-2); stroke-width: 1; fill: none; opacity: 0.35; }
+.goalpt { fill: none; stroke: var(--good); stroke-width: 2; }
+.goalpt-lbl { fill: var(--good-ink); font: 600 11px var(--font-ui); }
+.eqm-lbl { fill: var(--ink); font: 600 11px var(--font-ui); font-variant-numeric: tabular-nums; }
+.cmp-you { stroke: var(--ink); stroke-width: 2.5; fill: none; }
+.cmp-taylor { stroke: var(--accent); stroke-width: 1.75; fill: none; }
+.cmp-hold { stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 5 4; fill: none; }
+.cmp-goal { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 2 3; }
+
+/* ---------- decision panel ---------- */
+.decide { display: flex; flex-direction: column; gap: 12px; }
+.rate-row { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 8px; }
+.rate-btn {
+  height: 64px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2);
+  display: grid; place-items: center; align-content: center; gap: 0; cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s, transform 0.06s;
+}
+.rate-btn span { font: 500 1.75rem/1 var(--font-ui); }
+.rate-btn small { font-size: var(--fs-xs); color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.rate-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.rate-btn:active { transform: translateY(1px); }
+.rate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.rate-readout { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.rate-readout output { font: 700 var(--fs-xxl)/1 var(--font-ui); letter-spacing: -0.02em; }
+.rate-sub { font-size: var(--fs-s); color: var(--ink-2); min-height: 1.5em; }
+.rate-sub.up { color: var(--pi); }
+.rate-sub.down { color: var(--u); }
+/* At the zero lower bound the cut button becomes QE and turns red; while QE
+   is selected the rate readout is red too. */
+.rate-btn.qe { border-color: var(--zlb-ink); background: var(--zlb-soft); color: var(--zlb-ink); }
+.rate-btn.qe small { color: var(--zlb-ink); }
+.rate-btn.qe:hover { border-color: var(--zlb-ink); background: var(--zlb-soft-2); }
+.rate-readout.qe output, .rate-readout.qe .rate-sub { color: var(--zlb-ink); }
+.name-note { border-top: 1px solid var(--line); padding-top: 12px; }
+.go { padding: 12px 14px; font-size: var(--fs-m); }
+.hint { font-size: var(--fs-xs); color: var(--muted); text-align: center; }
+
+/* ---------- stat tiles ---------- */
+.stats { display: flex; flex-direction: column; gap: 12px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.tile { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); min-width: 0; }
+.tile dt { font-size: var(--fs-xs); color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.tile dt .swatch { width: 10px; height: 0; border-top: 2.5px solid; border-radius: 2px; }
+.tile dd { margin: 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.tile .v { font: 700 var(--fs-xl)/1.15 var(--font-ui); }
+.tile .dlt { font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tile .chip { font-size: var(--fs-xs); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.chip svg { flex: none; }
+.chip.good { color: var(--good-ink); }
+.chip.warn { color: var(--warn-ink); }
+.chip.crit { color: var(--crit); }
+.tile.minor .v { font-size: var(--fs-l); }
+.cred { display: flex; flex-direction: column; gap: 4px; }
+.cred-top { display: flex; justify-content: space-between; font-size: var(--fs-s); color: var(--ink-2); }
+.cred-top b { color: var(--ink); }
+.meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.meter span { display: block; height: 100%; width: 80%; background: var(--accent); border-radius: 3px; transition: width 0.4s; }
+.cred-note { font-size: var(--fs-xs); color: var(--muted); }
+
+/* ---------- AD-AS ---------- */
+.adas-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.adas-explain { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.curves { margin: 0; display: grid; gap: 10px; }
+.curves > div { display: grid; grid-template-columns: 48px 1fr; gap: 2px 8px; align-items: baseline; }
+.curves dt { font-weight: 700; font-size: var(--fs-s); }
+.curves dt.ad { color: var(--ad); }
+.curves dt.sras { color: var(--sras); }
+.curves dd { margin: 0; font-size: var(--fs-s); color: var(--ink-2); }
+.curves dd b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.shift-note { font-size: var(--fs-s); line-height: 1.5; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; }
+
+/* ---------- table ---------- */
+.table-card { padding: 0; }
+.table-card summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: baseline; padding: 12px 16px; }
+.table-card summary::-webkit-details-marker { display: none; }
+.table-card summary::before { content: "\25B8"; color: var(--muted); transition: transform 0.15s; display: inline-block; }
+.table-card details[open] summary::before { transform: rotate(90deg); }
+.table-card summary h2 { display: inline; }
+.summary-hint { font-size: var(--fs-s); color: var(--muted); }
+.table-scroll { overflow-x: auto; }
+.table-card .table-scroll { padding: 0 16px; }
+table.data { border-collapse: collapse; width: 100%; font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+table.data th, table.data td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data thead th { color: var(--ink-2); font-weight: 600; font-size: var(--fs-xs); }
+table.data tr.pre td { color: var(--muted); }
+.table-actions { display: flex; gap: 6px; align-items: center; padding: 10px 12px 12px; flex-wrap: wrap; }
+.copy-msg { font-size: var(--fs-s); color: var(--good-ink); }
+
+.foot { font-size: var(--fs-xs); color: var(--muted); max-width: 90ch; }
+
+/* ---------- dialogs ---------- */
+.dlg {
+  border: 1px solid var(--line); border-radius: 14px; padding: 0;
+  background: var(--surface); color: var(--ink);
+  width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+.dlg-wide { width: min(980px, calc(100vw - 32px)); }
+.dlg::backdrop { background: rgba(8, 14, 11, 0.55); }
+.dlg-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+.dlg h2 { font: 700 var(--fs-xl)/1.2 var(--font-news); }
+.dlg h3 { font-size: var(--fs-m); font-weight: 700; }
+.dlg .lede { color: var(--ink-2); max-width: 75ch; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.small { font-size: var(--fs-s); color: var(--ink-2); }
+.help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; }
+.help-grid p { font-size: var(--fs-m); color: var(--ink-2); margin-top: 4px; }
+.eq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 22px; }
+.eq { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; min-width: 0; }
+.eq-name { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.eq code { font-size: 0.98rem; color: var(--ink); overflow-x: auto; white-space: nowrap; }
+.eq p { font-size: var(--fs-s); color: var(--ink-2); }
+table.params td:nth-child(2) { font-weight: 600; }
+table.params td:last-child { text-align: left; white-space: normal; color: var(--ink-2); }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-s); color: var(--ink-2); font-weight: 600; }
+.form-grid label.check { flex-direction: row; align-items: center; gap: 8px; grid-column: 1 / -1; font-weight: 500; }
+.form-grid input[type="number"], .form-grid select {
+  padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-weight: 400;
+}
+#shareLink { word-break: break-all; }
+.range-field { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; }
+.range-field label { font-size: var(--fs-s); color: var(--ink-2); font-weight: 600; }
+.range-field label.check-inline { display: flex; flex-direction: row; justify-content: flex-start; text-align: left; align-items: center; gap: 8px; color: var(--ink); font-weight: 500; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.range-field input[type="range"]:disabled { opacity: 0.4; }
+.cred.off .meter span { width: 0 !important; }
+.range-field input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
+.range-ends { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--muted); }
+.range-field output { font-size: var(--fs-s); color: var(--ink); }
+.range-field output b { font-weight: 700; }
+.lag-note { font-size: var(--fs-xs); color: var(--ink-2); text-align: center; padding: 6px 8px; border-radius: 6px; background: var(--surface-2); }
+
+.verdict { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.grade {
+  width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 2.4rem/1 var(--font-news); border: 3px solid var(--good); color: var(--good-ink);
+}
+.grade.bad { border-color: var(--crit); color: var(--crit); }
+#endSummary { color: var(--ink-2); margin-top: 4px; }
+.shock-reveal { padding: 12px 14px; background: var(--surface-2); border-radius: 10px; display: flex; flex-direction: column; gap: 4px; }
+.shock-reveal h3 { font: 700 var(--fs-l)/1.2 var(--font-news); }
+.shock-kind { font-size: var(--fs-s); font-weight: 600; color: var(--ink-2); }
+.lesson { font-size: var(--fs-s); border-left: 3px solid var(--accent); padding-left: 10px; margin-top: 4px; }
+.compare-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--fs-s); color: var(--ink-2); }
+.compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.compare figure { margin: 0; min-width: 0; }
+.compare figcaption { font-size: var(--fs-s); font-weight: 600; margin-bottom: 2px; }
+.score-table td.best { font-weight: 700; }
+
+.tooltip {
+  position: fixed; z-index: 50; pointer-events: none;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; box-shadow: var(--shadow); padding: 8px 10px; font-size: var(--fs-s);
+  min-width: 150px;
+}
+.tooltip .tt-h { font-size: var(--fs-xs); color: var(--muted); margin-bottom: 4px; }
+.tooltip .tt-row { display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; }
+.tooltip .tt-row b { font-variant-numeric: tabular-nums; text-align: right; }
+.tooltip .tt-row span:nth-child(2) { color: var(--ink-2); }
+.tooltip .tt-key { width: 12px; border-top: 2.5px solid; border-radius: 2px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1040px) {
+  .topbar { grid-template-columns: 1fr auto; }
+  .term { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+  .adas-wrap { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "ts" "side" "adas" "table";
+  }
+  .side { position: static; }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .help-grid, .eq-list, .form-grid { grid-template-columns: 1fr; }
+  .compare { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .topbar { grid-template-columns: 1fr; }
+  .topnav { justify-content: flex-start; }
+  .dlg-body { padding: 18px 16px; }
+  .rate-readout output { font-size: 2rem; }
+  .news { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ======================================================================
+   Crowding Out (the IS-LM game): additions. Everything above is shared.
+   ====================================================================== */
+:root {
+  --is: #6250d6;
+  --lm: #008300;
+  --pc: #b4522b;
+  --mu: #7a6a00;
+  --g: #1d5c47;
+  --t: #8a2d7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --is: #9085e9; --lm: #199e70; --pc: #e08a68; --mu: #d6c35a; --g: #63b892; --t: #d781c7; }
+}
+:root[data-theme="dark"] { --is: #9085e9; --lm: #199e70; --pc: #e08a68; --mu: #d6c35a; --g: #63b892; --t: #d781c7; }
+
+.layout.islm {
+  grid-template-areas:
+    "ts side"
+    "islm side"
+    "mix side"
+    "table table";
+}
+.layout.islm .side { position: static; }
+.islm-card { grid-area: islm; }
+.mix-card { grid-area: mix; }
+.mix-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.mix-wrap figure { margin: 0; min-width: 0; }
+.mix-wrap figcaption { font-size: var(--fs-s); font-weight: 600; margin-bottom: 2px; }
+.mix-note { font-size: var(--fs-s); color: var(--ink-2); margin-top: 6px; }
+
+.key-is { border-color: var(--is); }
+.key-lm { border-color: var(--lm); }
+.key-pc { border-color: var(--pc); }
+.key-mu { border-top: 1.5px dashed var(--mu); }
+.key-g { border-color: var(--g); }
+.key-t { border-color: var(--t); }
+.key-ybar { border-color: var(--ink); }
+.key-rules { border-color: var(--accent); }
+.key-passive { border-top: 2px dashed var(--muted); }
+.series.mu { stroke: var(--mu); }
+.series.g { stroke: var(--g); }
+.series.t { stroke: var(--t); }
+.dot.mu { fill: var(--mu); }
+.curve.is { stroke: var(--is); }
+.curve.lm { stroke: var(--lm); }
+.curve.pc { stroke: var(--pc); }
+.curve-lbl.is { fill: var(--is); }
+.curve-lbl.lm { fill: var(--lm); }
+.curve-lbl.pc { fill: var(--pc); }
+.curves dt.is { color: var(--is); }
+.curves dt.lm { color: var(--lm); }
+.zlb-dot { fill: var(--zlb-ink); }
+.zlb-lbl { fill: var(--zlb-ink); font: 600 11px var(--font-ui); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+
+/* role badge in the top bar */
+.role-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600;
+  padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-top: 4px;
+}
+.role-badge.two { background: var(--surface-2); color: var(--ink-2); }
+
+/* decision panels */
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.panel-who { font-size: var(--fs-xs); font-weight: 600; color: var(--accent); text-align: right; flex: none; max-width: 48%; }
+.decide.computer { opacity: 0.72; }
+.decide.computer .panel-who { color: var(--muted); }
+.decide.computer .step-btn { visibility: hidden; }
+.step-row { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 6px; }
+.step-row + .step-row { margin-top: 2px; }
+.step-btn {
+  height: 44px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2);
+  display: grid; place-items: center; cursor: pointer; font: 500 1.35rem/1 var(--font-ui);
+  transition: background-color 0.12s, border-color 0.12s, transform 0.06s;
+}
+.step-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.step-btn:active { transform: translateY(1px); }
+.step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.step-readout { text-align: center; display: flex; flex-direction: column; gap: 0; }
+.step-readout .step-lbl { font-size: var(--fs-xs); color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.step-readout output { font: 700 1.6rem/1.1 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.step-readout output.big { font-size: var(--fs-xxl); }
+.step-readout .step-sub { font-size: var(--fs-xs); color: var(--ink-2); min-height: 1.3em; }
+.step-sub.up { color: var(--pi); }
+.step-sub.down { color: var(--u); }
+.panel-note { font-size: var(--fs-xs); color: var(--ink-2); padding: 6px 8px; border-radius: 6px; background: var(--surface-2); }
+.panel-note.trap { color: var(--zlb-ink); background: var(--zlb-soft); }
+.go-card { display: flex; flex-direction: column; gap: 8px; }
+
+/* budget meter */
+.debt-top { display: flex; justify-content: space-between; font-size: var(--fs-s); color: var(--ink-2); }
+.debt-top b { color: var(--ink); }
+.meter span.warn { background: var(--warn); }
+.meter span.crit { background: var(--crit); }
+
+/* end screen with two verdicts */
+.verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.verdicts .verdict { padding: 12px 14px; background: var(--surface-2); border-radius: 10px; }
+.verdicts .verdict.dim { opacity: 0.75; }
+.verdicts .grade { width: 64px; height: 64px; font-size: 2rem; }
+.verdicts h2 { font-size: var(--fs-l); }
+.mode-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mode-pick label {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-2); cursor: pointer; font-size: var(--fs-s); color: var(--ink-2);
+}
+.mode-pick label b { color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.mode-pick label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.mode-pick input { accent-color: var(--accent); }
+
+@media (max-width: 860px) {
+  .layout.islm { grid-template-areas: "ts" "side" "islm" "mix" "table"; }
+  .mix-wrap, .verdicts, .mode-pick { grid-template-columns: 1fr; }
+}
+</style>
+<!-- /build:head -->
+</head>
+<body>
+<!-- build:body -->
+<div class="app" id="app">
+
+  <nav class="homelink" aria-label="Site"><a href="https://colinworeilly.com">&larr; Back to colinworeilly.com</a> &middot; <a href="long-and-variable.html">Long and Variable, the monetary policy game</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9 L25 23 M7 23 L25 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </span>
+      <div>
+        <h1 class="brand-name">Crowding Out</h1>
+        <p class="brand-sub">A Fiscal and Monetary Policy Game built on the IS&ndash;LM model in Mankiw&rsquo;s <i>Macroeconomics</i></p>
+        <span class="role-badge" id="roleBadge">You: the Fed</span>
+      </div>
+    </div>
+    <div class="term" aria-live="polite">
+      <div class="term-label"><span id="termLabel">Year 1, Q1</span> <span class="term-left" id="termLeft">16 quarters left</span></div>
+      <ol class="pips" id="pips" aria-hidden="true"></ol>
+    </div>
+    <nav class="topnav" aria-label="Game menu">
+      <button type="button" class="btn ghost" id="btnHelp">How to play</button>
+      <button type="button" class="btn ghost" id="btnModel">The model</button>
+      <button type="button" class="btn ghost" id="btnSettings">Instructor</button>
+      <button type="button" class="btn ghost" id="btnNew">New game</button>
+    </nav>
+  </header>
+
+  <section class="news" aria-live="polite" aria-label="News">
+    <div class="news-inner">
+      <div class="news-meta"><span class="news-paper">The Economic Ledger</span><span id="newsDate">Year 1, Q1</span></div>
+      <p class="news-head" id="newsHead">Economy grows at a steady pace as the new policy team takes office</p>
+      <p class="news-deck" id="newsDeck">Inflation is close to 2 percent and unemployment is near its natural rate.</p>
+    </div>
+  </section>
+
+  <main class="layout islm">
+    <section class="card chart-card" aria-labelledby="tsTitle">
+      <div class="card-head">
+        <h2 id="tsTitle">Inflation, unemployment, the interest rate and money growth</h2>
+        <ul class="legend" id="tsLegend">
+          <li><span class="key key-pi"></span>Inflation</li>
+          <li><span class="key key-u"></span>Unemployment</li>
+          <li><span class="key key-i"></span>Interest rate</li>
+          <li><span class="key key-mu"></span>Money growth</li>
+          <li><span class="key key-goal"></span>Goals</li>
+        </ul>
+      </div>
+      <div class="chart" id="tsChart" role="img" aria-label="Line chart of inflation, unemployment, the nominal interest rate and money growth by quarter"></div>
+      <p class="chart-note">Percent, annual rate. Shaded area is your term. Goals: inflation <b id="noteGoalPi">2%</b>, unemployment at its natural rate of <b id="noteGoalU">5.0%</b>. Red dots mark quarters at the zero lower bound.</p>
+    </section>
+
+    <aside class="side">
+      <section class="card decide" id="panelFiscal" aria-labelledby="fiscalTitle">
+        <div class="panel-head"><h2 id="fiscalTitle" class="eyebrow">Congress and Treasury: fiscal policy</h2><span class="panel-who" id="fiscalWho">You</span></div>
+        <div class="step-row">
+          <button type="button" class="step-btn" id="btnGDown" aria-label="Cut government purchases by half a point of GDP">&minus;</button>
+          <div class="step-readout"><span class="step-lbl">Government purchases, G</span><output id="gOut">20.0% of GDP</output><span class="step-sub" id="gSub">unchanged</span></div>
+          <button type="button" class="step-btn" id="btnGUp" aria-label="Raise government purchases by half a point of GDP">+</button>
+        </div>
+        <div class="step-row">
+          <button type="button" class="step-btn" id="btnTDown" aria-label="Cut taxes by half a point of GDP">&minus;</button>
+          <div class="step-readout"><span class="step-lbl">Taxes, T</span><output id="tOut">19.0% of GDP</output><span class="step-sub" id="tSub">unchanged</span></div>
+          <button type="button" class="step-btn" id="btnTUp" aria-label="Raise taxes by half a point of GDP">+</button>
+        </div>
+        <p class="panel-note" id="fiscalNote">Budget deficit 1.0% of GDP. Decisions take effect next quarter.</p>
+      </section>
+
+      <section class="card decide" id="panelFed" aria-labelledby="fedTitle">
+        <div class="panel-head"><h2 id="fedTitle" class="eyebrow">The Fed: monetary policy</h2><span class="panel-who" id="fedWho">Computer</span></div>
+        <div class="step-row">
+          <button type="button" class="step-btn" id="btnMuDown" aria-label="Slow money growth by half a point">&minus;</button>
+          <div class="step-readout"><span class="step-lbl">Money supply growth</span><output id="muOut" class="big">5.0%</output><span class="step-sub" id="muSub">neutral</span></div>
+          <button type="button" class="step-btn" id="btnMuUp" aria-label="Speed money growth up by half a point">+</button>
+        </div>
+        <p class="panel-note" id="fedNote">Money growth of 5% keeps real balances constant when inflation is 2% and potential output grows 3%.</p>
+      </section>
+
+      <section class="card go-card">
+        <button type="button" class="btn primary go" id="btnGo">Run the quarter</button>
+        <p class="hint" id="keysHint">Keys: <kbd>&uarr;</kbd> <kbd>&darr;</kbd> change your setting, <kbd>Enter</kbd> runs the quarter.</p>
+      </section>
+
+      <section class="card stats" aria-labelledby="statsTitle">
+        <h2 id="statsTitle" class="eyebrow">Latest data, <span id="statsQ">Year 0, Q4</span></h2>
+        <dl class="tiles" id="tiles"></dl>
+        <div class="cred">
+          <div class="debt-top"><span>Government debt</span><b id="debtVal">100% of GDP</b></div>
+          <div class="meter" aria-hidden="true"><span id="debtBar"></span></div>
+          <p class="cred-note" id="debtNote">Debt rises with the deficit and with the real interest rate, and falls as the economy grows. The fiscal side answers for how much it adds over the term.</p>
+        </div>
+      </section>
+    </aside>
+
+    <section class="card islm-card" aria-labelledby="islmTitle">
+      <div class="card-head">
+        <h2 id="islmTitle">The IS&ndash;LM model this quarter</h2>
+        <ul class="legend">
+          <li><span class="key key-is"></span>IS</li>
+          <li><span class="key key-lm"></span>LM</li>
+          <li><span class="key key-ybar"></span>Potential output</li>
+          <li><span class="key key-ghost"></span>Last quarter</li>
+        </ul>
+      </div>
+      <div class="adas-wrap">
+        <div class="chart" id="islmChart" role="img" aria-label="IS-LM diagram, real interest rate against output"></div>
+        <div class="adas-explain">
+          <dl class="curves" id="curves"></dl>
+          <p class="shift-note" id="shiftNote">The economy starts at the goal point, where IS and LM cross at potential output.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card mix-card" aria-labelledby="mixTitle">
+      <div class="card-head">
+        <h2 id="mixTitle">The Phillips curve and the budget</h2>
+        <ul class="legend">
+          <li><span class="key key-pc"></span>Phillips curve</li>
+          <li><span class="key key-g"></span>G</li>
+          <li><span class="key key-t"></span>T</li>
+        </ul>
+      </div>
+      <div class="mix-wrap">
+        <figure><figcaption>Inflation against the output gap</figcaption><div class="chart" id="pcChart" role="img" aria-label="Phillips curve: inflation against the output gap"></div><p class="mix-note" id="pcNote"></p></figure>
+        <figure><figcaption>Government purchases and taxes, % of GDP</figcaption><div class="chart" id="budgetChart" role="img" aria-label="Government purchases and taxes by quarter"></div><p class="mix-note" id="budgetNote"></p></figure>
+      </div>
+    </section>
+
+    <section class="card table-card" aria-labelledby="tableTitle">
+      <details id="tableDetails">
+        <summary><h2 id="tableTitle">Data table</h2><span class="summary-hint">Every quarter, for note-taking</span></summary>
+        <div class="table-scroll">
+          <table class="data" id="dataTable">
+            <thead><tr><th scope="col">Quarter</th><th scope="col">Money growth</th><th scope="col">G</th><th scope="col">T</th><th scope="col">Interest rate</th><th scope="col">Real rate</th><th scope="col">Output</th><th scope="col">Inflation</th><th scope="col">Unemployment</th><th scope="col">Debt</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="table-actions">
+          <button type="button" class="btn ghost" id="btnCopy">Copy table</button>
+          <button type="button" class="btn ghost" id="btnCsv">Download CSV</button>
+          <span class="copy-msg" id="copyMsg" role="status"></span>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>An independent teaching tool, not affiliated with the Federal Reserve or the Treasury. The model follows the IS&ndash;LM analysis in N. Gregory Mankiw, <i>Macroeconomics</i>, chapters 11&ndash;12, closed by the Phillips curve and Okun&rsquo;s law of chapter 14. Closed economy: no trade and no exchange rate.</p>
+  </footer>
+</div>
+
+<!-- Dialogs -->
+<dialog class="dlg" id="dlgHelp" aria-labelledby="helpTitle">
+  <form method="dialog" class="dlg-body">
+    <p class="eyebrow">Briefing for the new policy team</p>
+    <h2 id="helpTitle">Keep inflation near 2% and unemployment near its natural rate</h2>
+    <div class="mode-pick" id="modePick" role="radiogroup" aria-label="Who plays which role">
+      <label><b><input type="radio" name="mode" value="fed" checked> You run the Fed</b>You set money growth; the computer runs the budget.</label>
+      <label><b><input type="radio" name="mode" value="fiscal"> You run fiscal policy</b>You set G and T; the computer runs the Fed.</label>
+      <label><b><input type="radio" name="mode" value="two"> Two players</b>One of you is Congress, the other the Fed. Decide, then run the quarter.</label>
+    </div>
+    <div class="help-grid">
+      <div>
+        <h3>The Fed&rsquo;s tool</h3>
+        <p>Each quarter the Fed sets the <b>growth rate of the money supply</b>. Faster growth raises real balances <i>M/P</i> and shifts <b>LM</b> right: the interest rate falls and spending rises. Money growth of <b class="muBar">5%</b> is neutral. Prices adjust slowly, so the LM curve also drifts on its own as inflation eats into real balances.</p>
+      </div>
+      <div>
+        <h3>Congress&rsquo;s tools</h3>
+        <p><b>Government purchases</b> <i>G</i> and <b>taxes</b> <i>T</i>, in percent of GDP. Higher <i>G</i> or lower <i>T</i> shifts <b>IS</b> right, but the higher interest rate crowds out investment, so the multiplier is smaller than in the Keynesian cross. Fiscal decisions take effect <span id="lagHelp">next quarter</span>, and deficits add to the debt.</p>
+      </div>
+      <div>
+        <h3>Your goals</h3>
+        <p>Inflation of <b class="goalPi">2%</b> and unemployment at its natural rate of <b class="goalU">5.0%</b> for 16 quarters. Both sides share the same scorecard. The fiscal side also answers for the debt: adding more than 12 points of GDP over the term costs a grade.</p>
+      </div>
+      <div>
+        <h3>The catch</h3>
+        <p>Somewhere in your term the economy is hit by a shock: to IS, to money demand (LM) or to supply. You won&rsquo;t be told which; read the news and the diagram. If the interest rate hits zero, the LM curve goes flat and money stops working: the liquidity trap. Only fiscal policy can pull the economy out.</p>
+      </div>
+    </div>
+    <p class="small name-note">The game&rsquo;s name comes from the key IS&ndash;LM interaction: when fiscal expansion raises the interest rate, it crowds out investment. How much depends on what the Fed does.</p>
+    <div class="dlg-actions">
+      <button class="btn primary" value="start" id="btnStart">Take office</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg dlg-wide" id="dlgModel" aria-labelledby="modelTitle">
+  <form method="dialog" class="dlg-body">
+    <p class="eyebrow">Under the hood</p>
+    <h2 id="modelTitle">A quarterly version of Mankiw&rsquo;s IS&ndash;LM model</h2>
+    <p class="lede">Output is an index with potential output <i>Y&#772;</i> = 100, so <i>Y</i> &minus; 100 is the output gap in percent. <i>G</i>, <i>T</i> and real balances are in percent of potential output. All rates are percent per year.</p>
+    <div class="eq-list">
+      <div class="eq"><span class="eq-name">Goods market (IS)</span><code>Y = C&#772; + MPC&middot;(Y &minus; T) + I&#772; &minus; d&middot;r + G + &epsilon;</code><p>The Keynesian cross with investment falling in the real interest rate. Higher <i>G</i> or lower <i>T</i> shifts IS right; &epsilon; collects shocks to confidence and investment demand.</p></div>
+      <div class="eq"><span class="eq-name">Money market (LM)</span><code>M/P = e&middot;Y &minus; f&middot;i + &eta;,&nbsp; i &ge; 0</code><p>The theory of liquidity preference: money demand rises with income and falls with the nominal rate. More real balances shift LM right. &eta; collects money-demand shocks. At <i>i</i> = 0 the curve goes flat (the liquidity trap).</p></div>
+      <div class="eq"><span class="eq-name">Real balances</span><code>&Delta;(M/P) &asymp; &mu; &minus; &pi;<sub>&minus;1</sub> &minus; g&#772;</code><p>Real money grows with money growth &mu; and shrinks with last quarter&rsquo;s inflation and with the growth of potential output. The price level is sticky within the quarter.</p></div>
+      <div class="eq"><span class="eq-name">Fisher equation</span><code>r = i &minus; E(&pi;)</code><p>Investment depends on the ex ante real rate; money demand on the nominal rate. Higher expected inflation lowers <i>r</i> for a given <i>i</i>.</p></div>
+      <div class="eq"><span class="eq-name">Phillips curve</span><code>&pi; = E(&pi;) + &phi;&middot;(Y &minus; Y&#772;) + &nu;</code><p>Mankiw&rsquo;s short-run aggregate supply: inflation rises above expectations when output is above potential. &nu; is a supply shock (oil).</p></div>
+      <div class="eq"><span class="eq-name">Okun&rsquo;s law</span><code>u = u<sup>n</sup> &minus; (Y &minus; Y&#772;)/2</code><p>Each point of output gap moves unemployment half a point the other way.</p></div>
+      <div class="eq"><span class="eq-name">Expectations</span><code>E(&pi;)<sub>+1</sub> = (1&minus;a)&middot;[E(&pi;) + &lambda;&middot;(&pi; &minus; E(&pi;))] + a&middot;2%</code><p>Adaptive expectations, smoothed over quarters, with a small pull toward 2%. Instructors can set <i>a</i> = 0 for Mankiw&rsquo;s purely adaptive case. <span id="anchorModel"></span></p></div>
+      <div class="eq"><span class="eq-name">Government debt</span><code>&Delta;debt = (G &minus; T)/4 + debt&middot;(r &minus; g&#772;)/400</code><p>Debt in percent of GDP rises with the deficit and with the real rate, and falls as the economy grows. At the baseline, a 1% deficit keeps the ratio constant.</p></div>
+    </div>
+    <p class="small" id="multNote"></p>
+    <h3>Parameters</h3>
+    <div class="table-scroll"><table class="data params" id="paramTable"><tbody></tbody></table></div>
+    <p class="small">A longer write-up with classroom notes is in the repository&rsquo;s <code>docs/ISLM-MODEL.md</code>.</p>
+    <div class="dlg-actions"><button class="btn primary" value="close">Close</button></div>
+  </form>
+</dialog>
+
+<dialog class="dlg" id="dlgSettings" aria-labelledby="settingsTitle">
+  <form method="dialog" class="dlg-body" id="settingsForm">
+    <p class="eyebrow">Instructor settings</p>
+    <h2 id="settingsTitle">Set up a game</h2>
+    <p class="small">Starting a game with these settings resets the current game. Use the same seed and shock to give a whole class the same economy.</p>
+    <div class="form-grid">
+      <label for="setMode">Who plays
+        <select id="setMode"><option value="fed">One player runs the Fed</option><option value="fiscal">One player runs fiscal policy</option><option value="two">Two players: fiscal and the Fed</option></select>
+      </label>
+      <label for="setScenario">Shock
+        <select id="setScenario"></select>
+      </label>
+      <label for="setFedRule">Computer Fed follows
+        <select id="setFedRule"></select>
+      </label>
+      <label for="setFiscalRule">Computer Congress follows
+        <select id="setFiscalRule"></select>
+      </label>
+      <label for="setOnset">Shock hits in quarter
+        <select id="setOnset"><option value="">Random (2&ndash;5)</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select>
+      </label>
+      <label for="setSeed">Seed (random numbers)
+        <input id="setSeed" type="number" min="1" step="1" placeholder="Random">
+      </label>
+      <label for="setQuarters">Term length (quarters)
+        <input id="setQuarters" type="number" min="8" max="40" step="1" value="16">
+      </label>
+      <label for="setUn">Natural rate of unemployment (%)
+        <input id="setUn" type="number" min="2" max="9" step="0.1" value="5">
+      </label>
+      <label for="setLag">Fiscal inside lag (quarters)
+        <select id="setLag"><option value="0">0: takes effect at once</option><option value="1" selected>1: next quarter</option><option value="2">2: two quarters</option></select>
+      </label>
+      <label for="setDebt">Starting debt (% of GDP)
+        <input id="setDebt" type="number" min="0" max="250" step="5" value="100">
+      </label>
+      <label class="check" for="setAnchor"><input id="setAnchor" type="checkbox" checked> Pull expectations toward 2% (untick for Mankiw&rsquo;s purely adaptive expectations)</label>
+      <label class="check" for="setZlb"><input id="setZlb" type="checkbox" checked> Enforce the zero lower bound on the interest rate</label>
+      <label class="check" for="setDemo"><input id="setDemo" type="checkbox"> Classroom demo: both roles on their rules, played automatically</label>
+    </div>
+    <p class="small" id="shareRow">To give students this exact setup, add this to the end of the game's web address: <code id="shareLink"></code></p>
+    <div class="dlg-actions">
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="apply" id="btnApply">Start game with these settings</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg dlg-wide" id="dlgEnd" aria-labelledby="endTitle">
+  <form method="dialog" class="dlg-body">
+    <h2 id="endTitle" class="eyebrow">The verdict</h2>
+    <div class="verdicts">
+      <div class="verdict" id="verdictFed">
+        <div class="grade" id="fedGrade">B</div>
+        <div><p class="eyebrow">The Fed chair</p><h2 id="fedVerdictTitle">Reappointed</h2><p class="small" id="fedSummary"></p></div>
+      </div>
+      <div class="verdict" id="verdictFiscal">
+        <div class="grade" id="fiscalGrade">B</div>
+        <div><p class="eyebrow">Congress and the Treasury</p><h2 id="fiscalVerdictTitle">Re-elected</h2><p class="small" id="fiscalSummary"></p></div>
+      </div>
+    </div>
+    <p id="endSummary" class="small"></p>
+    <div class="shock-reveal">
+      <p class="eyebrow">The shock in your term</p>
+      <h3 id="shockName"></h3>
+      <p class="shock-kind" id="shockKind"></p>
+      <p id="shockBlurb"></p>
+      <p class="lesson" id="shockLesson"></p>
+    </div>
+    <h3>How other policies would have done with the same shocks</h3>
+    <div class="compare-legend">
+      <span><span class="key key-you"></span>Your policy</span>
+      <span><span class="key key-rules"></span>Both on rules (Taylor-rule Fed, countercyclical spending)</span>
+      <span><span class="key key-passive"></span>Passive (constant money growth, fixed budget)</span>
+    </div>
+    <div class="compare" id="compare"></div>
+    <div class="table-scroll"><table class="data score-table" id="scoreTable"></table></div>
+    <p class="small">Distance from goals is the root-mean-square gap of inflation and unemployment from their goals over your term. Under 1.3 points keeps your job. The computer Fed sets money growth so that LM delivers the Taylor-rule rate r* + &pi; + 0.5(&pi; &minus; 2) + output gap; the computer Congress sets G = 20 &minus; 0.5&times;(last quarter&rsquo;s output gap).</p>
+    <div class="dlg-actions">
+      <button class="btn ghost" value="close">Look at the charts</button>
+      <button class="btn ghost" value="replay" id="btnReplay">Replay the same economy</button>
+      <button class="btn primary" value="new" id="btnAgain">Play a new game</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="tooltip" id="tooltip" role="presentation" hidden></div>
+
+<script>
+/*
+ * Crowding Out: model engine
+ * --------------------------
+ * A quarterly version of the IS-LM model in Mankiw, Macroeconomics
+ * (ch. 11-12), closed by the Phillips curve and Okun's law of ch. 14.
+ * Closed economy: no trade, no exchange rate.
+ *
+ * Output is an index with potential output Ybar = 100, so Y - 100 is the
+ * output gap in percent. G, T and real money balances are in percent of
+ * potential output. All rates are percent per year.
+ *
+ *   Consumption :  C = Cbar + MPC*(Y - T)
+ *   Investment  :  I = Ibar - d*r
+ *   IS          :  Y = C + I + G + eps                 (eps: IS shocks)
+ *   Fisher      :  r = i - Ee                          (ex ante real rate)
+ *   LM          :  x = e*Y - f*i + eta, i >= 0         (x = M/P in % of Ybar; eta: money-demand shocks)
+ *   Money       :  x_t = x_{t-1}*(1 + (mu - pi_{t-1} - gBar)/400)
+ *                  (the price level is sticky within the quarter: P_t is set by
+ *                  last quarter's inflation; potential output grows at gBar)
+ *   Phillips    :  pi = Ee + phi*(Y - 100) + nu        (nu: supply shocks)
+ *   Okun        :  u = uN - (Y - 100)/okun
+ *   Expectations:  Ee_{t+1} = (1-a)*[Ee + lambda*(pi - Ee)] + a*piStar
+ *                  (a = 0 is Mankiw's purely adaptive case)
+ *   Debt        :  debt_{t+1} = debt + (G - T)/4 + debt*(r - gBar)/400
+ *
+ * The Fed chooses money growth mu each quarter; the fiscal authority chooses
+ * G and T, which take effect fiscalLag quarters later (the inside lag).
+ * When the LM curve would put i below zero, i = 0 and output is set by IS
+ * alone: the liquidity trap.
+ *
+ * Works in the browser (window.ISLM) and in Node (module.exports).
+ */
+(function (root) {
+  'use strict';
+
+  var DEFAULTS = {
+    MPC: 0.75,      // marginal propensity to consume
+    d: 1.0,         // investment lost per point of the real rate, % of potential GDP
+    e: 1.0,         // money demand: income sensitivity
+    f: 1.5,         // money demand: interest sensitivity (% of GDP per point of i)
+    Ishare: 17,     // investment at the neutral real rate, % of GDP (sets Ibar)
+    phi: 0.3,       // Phillips-curve slope: inflation per point of output gap
+    lambda: 0.3,    // adaptive-expectations speed (per quarter)
+    anchor: 0.12,   // pull of expectations toward piStar each quarter
+    anchored: true, // false = purely adaptive expectations (Mankiw's default)
+    piStar: 2.0,    // inflation goal
+    uN: 5.0,        // natural rate of unemployment
+    rStar: 2.0,     // neutral real interest rate
+    gBar: 3.0,      // growth of potential output
+    okun: 2.0,      // Okun's law: points of output gap per point of unemployment
+    Gbar: 20,       // baseline government purchases, % of GDP
+    Tbar: 19,       // baseline taxes, % of GDP (a 1% deficit keeps debt/GDP constant when r - g = -1)
+    debt0: 100,     // starting government debt, % of GDP
+    muStep: 0.5,    // one click of money growth
+    gStep: 0.5,     // one click of G or T
+    muMin: -10, muMax: 20,
+    gMin: 10, gMax: 35,
+    fiscalLag: 1,   // quarters between a fiscal decision and its effect
+    zlb: true,      // enforce the zero lower bound on i
+    taylorGap: 1.0, // the computer Fed's Taylor-rule weight on the output gap (Taylor 1999)
+    quarters: 16,   // length of the term
+    history: 6,     // pre-game quarters shown on the chart
+    noiseIS: 0.5,   // s.d. of IS noise innovations
+    rhoIS: 0.5,     // persistence of IS noise
+    noiseLM: 0.4,   // s.d. of money-demand noise
+    noiseNu: 0.2    // s.d. of supply noise
+  };
+
+  /* ---------------- random numbers (seeded, reproducible) ---------------- */
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gaussian(rand) {
+    var u = 0, v = 0;
+    while (u === 0) u = rand();
+    while (v === 0) v = rand();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+  function roundStep(x, step) { return Math.round(x / step) * step; }
+
+  /* ---------------------------- scenarios ---------------------------- */
+  // Each scenario gives its contribution k quarters after it hits to the IS
+  // shift (d, % of GDP), the money-demand shift (m, % of GDP: positive means
+  // people want to hold more money, LM shifts left) and the supply shock (c,
+  // points of inflation). Categories follow Mankiw's shocks to IS, shocks to
+  // LM, and supply shocks in the Phillips curve.
+
+  function geo(size, rho) { return function (k) { return size * Math.pow(rho, k); }; }
+  function seq(arr, tail) { return function (k) { return k < arr.length ? arr[k] : (tail || 0); }; }
+
+  var SCENARIOS = {
+    fear: {
+      name: 'A wave of pessimism',
+      kind: 'Negative IS shock',
+      curve: 'IS shifts left',
+      blurb: 'Consumers and firms turn gloomy. Households save more and firms postpone investment, so planned spending falls at every interest rate.',
+      lesson: 'Mankiw\'s shock to the IS curve: output and the interest rate both fall. Either faster money growth (LM right) or fiscal expansion (IS back to the right) can restore output, but they leave the interest rate, investment and the debt in different places.',
+      d: geo(-3.0, 0.85)
+    },
+    boom: {
+      name: 'Investment and stock-market boom',
+      kind: 'Positive IS shock',
+      curve: 'IS shifts right',
+      blurb: 'Optimism about new technology sends stock prices up. Firms rush to build and households spend out of their new wealth.',
+      lesson: 'A rightward IS shift raises output and the interest rate. Left alone, the boom pushes inflation up through the Phillips curve; the LM curve then drifts left on its own as prices rise and real balances fall.',
+      d: geo(3.0, 0.9)
+    },
+    financial: {
+      name: 'Financial crisis',
+      kind: 'Large negative IS shock plus a flight to liquidity',
+      curve: 'IS shifts far left; LM shifts left as money demand jumps',
+      blurb: 'A collapse in asset prices triggers bank failures. Lending freezes, spending collapses, and frightened savers pile into cash and deposits.',
+      lesson: 'The liquidity trap (Mankiw\'s case study): the interest rate hits zero, the LM curve goes flat, and more money no longer lowers the rate or raises output. Fiscal policy gets the full Keynesian-cross multiplier because there is no crowding out.',
+      d: geo(-5.0, 0.9), m: geo(4.0, 0.8)
+    },
+    oil: {
+      name: 'Oil price shock',
+      kind: 'Adverse supply shock',
+      curve: 'The Phillips curve shifts up; IS shifts left a little',
+      blurb: 'War cuts world oil supply and the price of oil doubles. Firms pass on higher costs, and households have less left to spend on other goods.',
+      lesson: 'Mankiw\'s supply-shock dilemma: the Phillips curve shifts up, so policy can hold unemployment down and accept higher inflation (accommodate) or hold inflation down and accept a recession, but not both.',
+      d: geo(-1.0, 0.75), c: seq([2, 1.5, 1, 0.5])
+    },
+    liquidity: {
+      name: 'Flight to cash',
+      kind: 'Positive money-demand shock',
+      curve: 'LM shifts left',
+      blurb: 'Nervous investors pull out of risky assets and hold more money. The demand for real balances jumps even though nothing has happened to spending plans.',
+      lesson: 'Mankiw\'s shock to the LM curve: with a fixed money supply, higher money demand raises the interest rate and lowers output. The textbook answer is to accommodate the shock by expanding the money supply, which is what an interest-rate target would do automatically.',
+      m: geo(3.0, 0.85)
+    },
+    innovation: {
+      name: 'Financial innovation',
+      kind: 'Negative money-demand shock',
+      curve: 'LM shifts right',
+      blurb: 'New payment apps and interest-bearing accounts mean people need far less cash and checking balances for the same spending.',
+      lesson: 'A fall in money demand shifts LM right: the interest rate falls and output rises. A Fed that keeps money growth constant (a k-percent rule) lets inflation rise; the money-demand instability of the 1980s led the Fed to target interest rates instead.',
+      m: seq([-3, -3, -3, -3, -3, -3, -3, -3, -2, -1])
+    },
+    tech: {
+      name: 'Favorable supply shock',
+      kind: 'Favorable supply shock',
+      curve: 'The Phillips curve shifts down; IS shifts right a little',
+      blurb: 'Cheaper energy and faster productivity growth lower firms\' costs. Prices rise more slowly than expected, and firms invest to adopt the new tools.',
+      lesson: 'A favorable supply shock lowers inflation at any level of output. Policy can let output run a little above potential without stoking inflation, as in the late 1990s.',
+      d: geo(0.5, 0.8), c: seq([-1.5, -1, -0.5])
+    },
+    pandemic: {
+      name: 'Pandemic',
+      kind: 'IS collapse, then a rebound with supply bottlenecks',
+      curve: 'IS shifts far left, then right; the Phillips curve shifts up as supply chains snarl',
+      blurb: 'A new virus closes offices, schools and factories. Spending collapses. When the economy reopens, pent-up demand floods back while supply chains are still tangled.',
+      lesson: 'Shocks can reverse. Stimulus that is right for the collapse can be too much for the rebound, and a supply shock on top makes the trade-off worse. Both policies have to turn around in time.',
+      d: seq([-5, -1.5, 2, 2.5, 2.5, 2, 1.5, 1, 0.5]), c: seq([0, 0, 1, 1.5, 1, 0.5])
+    },
+    none: {
+      name: 'No major shock',
+      kind: 'Only small random disturbances',
+      curve: 'Small shifts in IS, LM and the Phillips curve',
+      blurb: 'The economy is buffeted only by ordinary, small surprises.',
+      lesson: 'Even without a big shock, two policymakers overreacting to noise, and to each other, can create the instability they are trying to avoid.'
+    }
+  };
+  var SCENARIO_KEYS = ['fear', 'boom', 'financial', 'oil', 'liquidity', 'innovation', 'tech', 'pandemic'];
+
+  /* ----------------------------- parameters ----------------------------- */
+
+  function mergeParams(over) {
+    var p = {}, k;
+    for (k in DEFAULTS) p[k] = DEFAULTS[k];
+    if (over) for (k in over) if (over[k] !== undefined && over[k] !== null) p[k] = over[k];
+    p.anchored = p.anchored !== false && p.anchored !== 'false' && p.anchored !== 0;
+    p.zlb = p.zlb !== false && p.zlb !== 'false' && p.zlb !== 0;
+    p.fiscalLag = clamp(Math.round(Number(p.fiscalLag) || 0), 0, 4);
+    // Derived constants.
+    p.muBar = p.piStar + p.gBar;                           // neutral money growth
+    p.Ibar = p.Ishare + p.d * p.rStar;                     // investment intercept
+    p.Cbar = 100 - p.Ishare - p.Gbar - p.MPC * (100 - p.Tbar); // consumption intercept
+    p.x0 = p.e * 100 - p.f * (p.rStar + p.piStar);         // steady-state real balances
+    p.D = (1 - p.MPC) + p.d * p.e / p.f;                   // IS-LM denominator
+    return p;
+  }
+
+  // Impact multipliers of the IS-LM system (for the model dialog and tests).
+  function multipliers(p) {
+    return {
+      cross: 1 / (1 - p.MPC),                 // Keynesian-cross spending multiplier
+      G: 1 / p.D,                             // dY/dG with LM crowding out
+      T: -p.MPC / p.D,                        // dY/dT
+      iG: p.e / (p.f * p.D),                  // di/dG
+      M: (p.d / p.f) / p.D,                   // dY/dx (x = M/P in % of GDP)
+      iM: -(1 - p.e * (p.d / p.f) / p.D) / p.f // di/dx
+    };
+  }
+
+  /* ------------------------------- shocks ------------------------------- */
+
+  function drawShocks(p, seed, scenarioKey, onset) {
+    var rand = mulberry32(seed);
+    var n = p.history + p.quarters + 60; // extra quarters so counterfactual tests can run longer
+    var raw = [], en = 0;
+    for (var t = 0; t < n; t++) {
+      en = p.rhoIS * en + p.noiseIS * gaussian(rand);
+      raw.push({ eps: en, eta: p.noiseLM * gaussian(rand), nu: p.noiseNu * gaussian(rand) });
+    }
+    var key = scenarioKey;
+    if (!key || key === 'random') key = SCENARIO_KEYS[Math.floor(rand() * SCENARIO_KEYS.length)];
+    if (!SCENARIOS[key]) key = 'none';
+    if (onset === undefined || onset === null) onset = 2 + Math.floor(rand() * 4);
+    var sc = SCENARIOS[key];
+    var shocks = raw.map(function (r, t) {
+      var k = (t - p.history + 1) - onset;
+      var eps = r.eps, eta = r.eta, nu = r.nu;
+      if (k >= 0) {
+        if (sc.d) eps += sc.d(k);
+        if (sc.m) eta += sc.m(k);
+        if (sc.c) nu += sc.c(k);
+      }
+      return { eps: eps, eta: eta, nu: nu };
+    });
+    return { key: key, onset: onset, shocks: shocks };
+  }
+
+  function initialState(p) {
+    return {
+      x: p.x0, pi: p.piStar, Ee: p.piStar, EeNext: p.piStar, Y: 100, y: 0, i: p.rStar + p.piStar, r: p.rStar,
+      u: p.uN, debt: p.debt0, P: 100, M: p.x0, mu: p.muBar, G: p.Gbar, T: p.Tbar, Gset: p.Gbar, Tset: p.Tbar
+    };
+  }
+
+  /* -------------------------------- step -------------------------------- */
+  // One quarter. `dec` = { mu, G, T, Gset, Tset }: money growth this quarter,
+  // the fiscal settings in force, and the fiscal decisions taken this quarter.
+  function step(p, prev, dec, sh) {
+    var mu = clamp(dec.mu, p.muMin, p.muMax);
+    var G = clamp(dec.G, p.gMin, p.gMax), T = clamp(dec.T, p.gMin, p.gMax);
+    var x = prev.x * (1 + (mu - prev.pi - p.gBar) / 400);
+    var Ee = prev.EeNext;
+    var eps = sh.eps, eta = sh.eta, nu = sh.nu;
+    var A = p.Cbar - p.MPC * T + p.Ibar + G + eps + p.d * Ee; // IS intercept in i-space
+    var Y = (A + (p.d / p.f) * (x - eta)) / p.D;
+    var i = (p.e * Y - x + eta) / p.f;
+    var zlb = false;
+    if (p.zlb && i < 0) { i = 0; zlb = true; Y = A / (1 - p.MPC); }
+    var r = i - Ee, y = Y - 100;
+    var C = p.Cbar + p.MPC * (Y - T), I = p.Ibar - p.d * r;
+    var pi = Ee + p.phi * y + nu;
+    var u = Math.max(0.5, p.uN - y / p.okun);
+    var g = p.gBar + 4 * (Y - prev.Y);
+    var a = p.anchored ? p.anchor : 0;
+    var EeNext = (1 - a) * (Ee + p.lambda * (pi - Ee)) + a * p.piStar;
+    var deficit = G - T;
+    var debt = prev.debt + deficit / 4 + prev.debt * (r - p.gBar) / 400;
+    var P = prev.P * (1 + prev.pi / 400), M = prev.M * (1 + mu / 400);
+    return {
+      mu: mu, x: x, G: G, T: T, Gset: dec.Gset === undefined ? G : clamp(dec.Gset, p.gMin, p.gMax),
+      Tset: dec.Tset === undefined ? T : clamp(dec.Tset, p.gMin, p.gMax),
+      i: i, r: r, Y: Y, y: y, C: C, I: I, pi: pi, Ee: Ee, EeNext: EeNext, u: u, g: g,
+      deficit: deficit, debt: debt, eps: eps, eta: eta, nu: nu, zlb: zlb, P: P, M: M,
+      lmFlat: -Ee // real rate at which LM goes flat (i = 0)
+    };
+  }
+
+  /* --------------------------- computer policies --------------------------- */
+
+  var FED_RULES = {
+    // Friedman's k-percent rule: money grows at its neutral rate, whatever happens.
+    kpercent: { name: 'Constant money growth', short: 'k-percent rule', fn: function (p) { return p.muBar; } },
+    // A Taylor rule implemented through the money supply: pick money growth so
+    // that, at last quarter's output, the LM curve delivers the Taylor rate.
+    taylor: {
+      name: 'Taylor rule', short: 'Taylor rule',
+      fn: function (p, hist) {
+        var last = hist[hist.length - 1];
+        var n = Math.min(4, hist.length), pi4 = 0;
+        for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
+        var iStar = p.rStar + pi4 + 0.5 * (pi4 - p.piStar) + p.taylorGap * last.y;
+        if (p.zlb) iStar = Math.max(0, iStar);
+        // Move real balances from where they were by what the LM curve needs
+        // (this uses last quarter's observed money demand, shocks included).
+        var xT = last.x + p.f * (last.i - iStar);
+        var mu = 400 * (xT / last.x - 1) + last.pi + p.gBar;
+        return clamp(roundStep(mu, p.muStep), p.muMin, p.muMax);
+      }
+    }
+  };
+  var FISCAL_RULES = {
+    // Leave the budget alone.
+    passive: { name: 'Fixed budget', short: 'fixed budget', fn: function (p) { return { G: p.Gbar, T: p.Tbar }; } },
+    // Lean against last quarter's output gap with government purchases.
+    countercyclical: {
+      name: 'Countercyclical spending', short: 'countercyclical rule',
+      fn: function (p, hist) {
+        var last = hist[hist.length - 1];
+        return { G: clamp(roundStep(p.Gbar - 0.5 * last.y, p.gStep), p.gMin, p.gMax), T: p.Tbar };
+      }
+    }
+  };
+
+  /* ----------------------------- Game object ----------------------------- */
+
+  function Game(opts) {
+    opts = opts || {};
+    this.p = mergeParams(opts.params);
+    this.seed = (opts.seed === undefined || opts.seed === null) ? Math.floor(Math.random() * 1e9) : opts.seed >>> 0;
+    var drawn = drawShocks(this.p, this.seed, opts.scenario, opts.onset);
+    this.scenarioKey = drawn.key;
+    this.scenario = SCENARIOS[drawn.key];
+    this.onset = drawn.onset;
+    this.shocks = drawn.shocks;
+    this.hist = [];
+    var p = this.p, prev = initialState(p);
+    for (var t = 0; t < p.history; t++) {
+      prev = step(p, prev, { mu: p.muBar, G: p.Gbar, T: p.Tbar, Gset: p.Gbar, Tset: p.Tbar }, this.shocks[t]);
+      this.hist.push(prev);
+    }
+  }
+
+  Game.prototype.quarter = function () { return this.hist.length - this.p.history; };
+  Game.prototype.done = function () { return this.quarter() >= this.p.quarters; };
+  Game.prototype.last = function () { return this.hist[this.hist.length - 1]; };
+  Game.prototype.played = function () { return this.hist.slice(this.p.history); };
+
+  // The fiscal settings in force this quarter: the decisions taken fiscalLag quarters ago.
+  function inForce(p, hist, dec) {
+    if (p.fiscalLag === 0) return { G: dec.G, T: dec.T };
+    var src = hist[hist.length - p.fiscalLag];
+    return { G: src.Gset, T: src.Tset };
+  }
+  // What the fiscal decision taken this quarter will do, given the lag (for the UI).
+  Game.prototype.pendingFiscal = function () {
+    var p = this.p, out = [];
+    for (var k = 1; k <= p.fiscalLag; k++) {
+      var src = this.hist[this.hist.length - p.fiscalLag + k - 1];
+      if (src) out.push({ inQuarters: k - 1, G: src.Gset, T: src.Tset });
+    }
+    return out;
+  };
+
+  // dec = { mu, G, T }: money growth for this quarter and the fiscal decisions taken now.
+  Game.prototype.play = function (dec) {
+    if (this.done()) return null;
+    var p = this.p, t = this.hist.length;
+    var eff = inForce(p, this.hist, dec);
+    var rec = step(p, this.last(), { mu: dec.mu, G: eff.G, T: eff.T, Gset: dec.G, Tset: dec.T }, this.shocks[t]);
+    this.hist.push(rec);
+    return rec;
+  };
+
+  // The computer's decision for a role, given the history so far.
+  Game.prototype.ruleDecision = function (fedKey, fiscalKey, hist) {
+    hist = hist || this.hist;
+    var out = {};
+    if (fedKey) out.mu = FED_RULES[fedKey].fn(this.p, hist);
+    if (fiscalKey) { var fd = FISCAL_RULES[fiscalKey].fn(this.p, hist); out.G = fd.G; out.T = fd.T; }
+    return out;
+  };
+
+  // Replay the same shocks with both roles on rules (or with one role's
+  // human decisions kept, via `keep`: { mu: [...] } or { G: [...], T: [...] }).
+  Game.prototype.counterfactual = function (rules, quarters) {
+    var p = this.p, hist = this.hist.slice(0, p.history);
+    var n = quarters || p.quarters;
+    for (var t = p.history; t < p.history + n; t++) {
+      var dec = this.ruleDecision(rules.fed, rules.fiscal, hist);
+      if (rules.keep) {
+        var k = t - p.history, kp = rules.keep;
+        if (kp.mu) dec.mu = kp.mu[k];
+        if (kp.G) { dec.G = kp.G[k]; dec.T = kp.T[k]; }
+      }
+      var eff = inForce(p, hist, dec);
+      hist.push(step(p, hist[hist.length - 1], { mu: dec.mu, G: eff.G, T: eff.T, Gset: dec.G, Tset: dec.T }, this.shocks[t]));
+    }
+    return hist;
+  };
+
+  /* ------------------------------- scoring ------------------------------- */
+
+  function score(p, records) {
+    var n = records.length;
+    if (!n) return null;
+    var sPi = 0, sU = 0, worstPi = records[0], worstU = records[0];
+    records.forEach(function (r) {
+      sPi += Math.pow(r.pi - p.piStar, 2);
+      sU += Math.pow(r.u - p.uN, 2);
+      if (Math.abs(r.pi - p.piStar) > Math.abs(worstPi.pi - p.piStar)) worstPi = r;
+      if (Math.abs(r.u - p.uN) > Math.abs(worstU.u - p.uN)) worstU = r;
+    });
+    var dist = Math.sqrt((sPi + sU) / n);
+    return { rmsPi: Math.sqrt(sPi / n), rmsU: Math.sqrt(sU / n), dist: dist, worstPi: worstPi.pi, worstU: worstU.u, verdict: verdict(dist) };
+  }
+
+  var GRADES = ['A', 'B', 'C', 'D', 'F'];
+  function gradeOf(dist) { return dist < 0.7 ? 0 : dist < 1.0 ? 1 : dist < 1.3 ? 2 : dist < 2.0 ? 3 : 4; }
+  var FED_TITLES = ['Reappointed with acclaim', 'Reappointed', 'Narrowly reappointed', 'Not reappointed', 'Not reappointed'];
+  var FISCAL_TITLES = ['Re-elected in a landslide', 'Re-elected', 'Narrowly re-elected', 'Voted out', 'Voted out'];
+  function verdict(dist, role, debtPenalty) {
+    var k = Math.min(4, gradeOf(dist) + (debtPenalty || 0));
+    var titles = role === 'fiscal' ? FISCAL_TITLES : FED_TITLES;
+    return { grade: GRADES[k], title: titles[k], ok: k <= 2 };
+  }
+
+  // The debt check for the fiscal side: how much debt rose over the term.
+  function debtCheck(p, startDebt, endDebt) {
+    var delta = endDebt - startDebt;
+    var label = delta <= 5 ? 'Sound' : delta <= 12 ? 'Watch' : 'Unsustainable';
+    return { delta: delta, label: label, penalty: delta > 12 ? 1 : 0 };
+  }
+
+  Game.prototype.score = function (records) { return score(this.p, records || this.played()); };
+  Game.prototype.debtCheck = function (records) {
+    records = records || this.played();
+    return debtCheck(this.p, this.hist[this.p.history - 1].debt, records[records.length - 1].debt);
+  };
+
+  var api = {
+    DEFAULTS: DEFAULTS, SCENARIOS: SCENARIOS, SCENARIO_KEYS: SCENARIO_KEYS,
+    FED_RULES: FED_RULES, FISCAL_RULES: FISCAL_RULES,
+    Game: Game, step: step, score: score, verdict: verdict, debtCheck: debtCheck, gradeOf: gradeOf,
+    mergeParams: mergeParams, multipliers: multipliers, mulberry32: mulberry32, roundStep: roundStep, clamp: clamp
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ISLM = api;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+/*
+ * Crowding Out: news headlines
+ * Each quarter the game prints a headline. When a shock first hits (and for
+ * two quarters after) the headline describes it without naming its category.
+ * Otherwise the headline reports the data. A sentence on what Congress and
+ * the Fed did is added to every item.
+ */
+(function (root) {
+  'use strict';
+
+  var SHOCK_NEWS = {
+    fear: [
+      ['Consumer confidence plunges to its lowest level in a decade', 'Households put off buying cars and homes, and firms shelve expansion plans.'],
+      ['Retailers report weak sales as shoppers stay cautious', 'Surveys show families saving more and worrying about their jobs.'],
+      ['Business investment falls again', 'Executives say they will wait for "more clarity" before hiring or building.']
+    ],
+    boom: [
+      ['Stocks hit record highs as firms race to invest in new technology', 'Rising wealth sends shoppers to car dealers and furniture stores.'],
+      ['Orders for new equipment surge; builders cannot keep up', 'Banks report strong demand for business loans.'],
+      ['Spending stays hot; help-wanted signs everywhere', 'Restaurants and builders say they cannot hire fast enough.']
+    ],
+    financial: [
+      ['Major lender collapses as asset prices crash', 'Banks stop lending to each other. Savers rush into cash and insured deposits.'],
+      ['Bank failures spread; stocks fall sharply', 'Firms cannot roll over their loans. Families hoard cash.'],
+      ['Credit stays frozen as fear grips markets', 'Lenders demand far higher rates on anything but government bonds.']
+    ],
+    oil: [
+      ['Oil prices double as conflict cuts world supply', 'Gasoline prices spike. Airlines and truckers raise fares.'],
+      ['Factories cut shifts as energy costs bite', 'Higher fuel bills leave consumers less to spend on everything else.'],
+      ['Oil eases from its peak but stays high', 'Firms keep passing higher energy costs on to customers.']
+    ],
+    liquidity: [
+      ['Investors flee risky assets and pile into cash', 'Money-market and checking balances jump to a record as savers seek safety.'],
+      ['Banks report a surge in deposits; loan demand steady', 'Treasury yields rise as money proves scarce relative to the demand for it.'],
+      ['Cash hoarding continues as nervous savers sit on the sidelines', 'Analysts say the flight to liquidity shows no sign of ending.']
+    ],
+    innovation: [
+      ['New payment apps let households carry far less cash', 'Banks say checking balances are shrinking as money moves to interest-bearing accounts.'],
+      ['Money demand falls as digital payments spread', 'Economists say the old link between money and spending has loosened.'],
+      ['Checking balances keep shrinking; spending does not', 'Shoppers tap phones instead of holding cash or deposits.']
+    ],
+    tech: [
+      ['Cheaper energy and new tools lift productivity', 'Firms report big gains in output per worker as costs fall.'],
+      ['Productivity growth hits its fastest pace in 20 years', 'Prices of many goods and services rise more slowly as costs drop.'],
+      ['Investment picks up as firms adopt new technology', 'Analysts debate how long the faster growth can last.']
+    ],
+    pandemic: [
+      ['New virus forces shutdowns nationwide', 'Offices, schools and factories close. Spending collapses.'],
+      ['Economy begins to reopen, but supply chains stay snarled', 'Factories restart slowly; shipping costs soar.'],
+      ['Pent-up demand surges as shoppers return', 'Shortages spread as orders outrun what factories can make.']
+    ],
+    none: []
+  };
+
+  function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+
+  // What the fiscal authority decided this quarter (decisions, not settings in force).
+  function fiscalLine(prev, r) {
+    var dG = r.Gset - prev.Gset, dT = r.Tset - prev.Tset;
+    var parts = [];
+    if (Math.abs(dG) >= 1e-9) parts.push((dG > 0 ? 'raised' : 'cut') + ' government purchases to ' + f1(r.Gset) + '% of GDP');
+    if (Math.abs(dT) >= 1e-9) parts.push((dT > 0 ? 'raised' : 'cut') + ' taxes to ' + f1(r.Tset) + '% of GDP');
+    if (!parts.length) return 'Congress left the budget unchanged.';
+    return 'Congress ' + parts.join(' and ') + '.';
+  }
+
+  function fedLine(prev, r) {
+    var d = r.mu - prev.mu;
+    if (Math.abs(d) < 1e-9) return 'The Fed held money growth at ' + f1(r.mu) + '%.';
+    var big = Math.abs(d) >= 3 ? 'In a surprise move, the Fed ' : 'The Fed ';
+    var where = r.zlb ? ', though with interest rates at zero the extra money is simply being held' : '';
+    return big + (d > 0 ? 'sped money growth up' : 'slowed money growth') + ' to ' + f1(r.mu) + '%' + where + '.';
+  }
+
+  // game: the Game object; t: index of the quarter just played.
+  function headline(game, t) {
+    var p = game.p, h = game.hist, r = h[t], prev = h[t - 1];
+    var k = (t - p.history + 1) - game.onset;
+    var items = SHOCK_NEWS[game.scenarioKey] || [];
+    var policy = prev ? ' ' + fiscalLine(prev, r) + ' ' + fedLine(prev, r) : '';
+    if (k >= 0 && k < items.length) return { head: items[k][0], deck: items[k][1] + policy };
+    var dU = prev ? r.u - prev.u : 0;
+    var head, deck;
+    if (r.zlb) {
+      head = 'Interest rates hit zero as the economy slumps';
+      deck = 'Unemployment is ' + f1(r.u) + '%. Banks are flush with reserves but see few borrowers.';
+    } else if (r.pi < 0) {
+      head = 'Prices fall for the first time in decades';
+      deck = 'Inflation is ' + f1(r.pi) + '%. Falling prices make debts harder to repay.';
+    } else if (r.pi > 5) {
+      head = 'Inflation reaches ' + f1(r.pi) + '%, the highest in years';
+      deck = 'Workers press for bigger raises to keep up with rising prices.';
+    } else if (r.u > p.uN + 1.5 && dU > 0.05) {
+      head = 'Unemployment climbs to ' + f1(r.u) + '% as layoffs spread';
+      deck = 'Job seekers outnumber openings in most industries.';
+    } else if (r.u > p.uN + 1 && dU < -0.05) {
+      head = 'Hiring picks up; unemployment eases to ' + f1(r.u) + '%';
+      deck = 'The recovery is gaining strength, though many are still out of work.';
+    } else if (r.pi > p.piStar + 1.5) {
+      head = 'Inflation runs hot at ' + f1(r.pi) + '%';
+      deck = 'Shoppers notice higher prices at the grocery store and the gas pump.';
+    } else if (r.u < p.uN - 1) {
+      head = 'Labor shortage: unemployment falls to ' + f1(r.u) + '%';
+      deck = 'Employers raise wages to attract workers.';
+    } else if (r.pi < p.piStar - 1.2) {
+      head = 'Inflation slows to ' + f1(r.pi) + '%, well below the Fed\'s goal';
+      deck = 'Some economists warn of deflation if spending stays weak.';
+    } else if (r.i > 7) {
+      head = 'Interest rates climb to ' + f1(r.i) + '%; builders and car buyers feel the pinch';
+      deck = 'Mortgage applications fall as borrowing costs rise.';
+    } else if (r.g < 0) {
+      head = 'Economy shrinks at a ' + f1(-r.g) + '% annual rate';
+      deck = 'Two quarters like this would meet the popular definition of a recession.';
+    } else if (r.g > p.gBar + 1.5) {
+      head = 'Economy grows at a brisk ' + f1(r.g) + '% pace';
+      deck = 'Strong spending lifts sales and hiring.';
+    } else if (r.u > p.uN + 0.6) {
+      head = 'Unemployment stuck at ' + f1(r.u) + '%';
+      deck = 'Growth is too slow to bring many people back to work.';
+    } else {
+      head = 'Economy grows at a steady ' + f1(r.g) + '% pace';
+      deck = 'Inflation is ' + f1(r.pi) + '% and unemployment ' + f1(r.u) + '%.';
+    }
+    if (r.debt > p.debt0 + 12) deck += ' Bond investors fret about the rising national debt.';
+    return { head: head, deck: deck + policy };
+  }
+
+  var api = { headline: headline, SHOCK_NEWS: SHOCK_NEWS, fiscalLine: fiscalLine, fedLine: fedLine };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ISLMNews = api;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+/*
+ * Long and Variable: SVG charts (no libraries)
+ *   FedCharts.timeSeries  - inflation, unemployment and the funds rate by quarter
+ *   FedCharts.adas        - the Cowen-Tabarrok AD-AS diagram for the current quarter
+ *   FedCharts.compare     - small multiples for the end-of-game comparison
+ */
+(function (root) {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function el(tag, attrs, parent, text) {
+    var n = document.createElementNS(NS, tag);
+    if (attrs) for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+  function fmt(x, d) { return (x < 0 && x > -0.005 ? 0 : x).toFixed(d === undefined ? 1 : d); }
+  function path(pts) {
+    return pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+  }
+  function niceStep(range, target) {
+    var raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var n = raw / mag;
+    return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
+  }
+  function svgFor(container, w, h) {
+    container.textContent = '';
+    return el('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, preserveAspectRatio: 'xMidYMid meet' }, container);
+  }
+
+  /* ------------------------------ tooltip ------------------------------ */
+  var tip = null;
+  function tooltip() { return tip || (tip = document.getElementById('tooltip')); }
+  function showTip(evt, title, rows) {
+    var t = tooltip(); if (!t) return;
+    t.textContent = '';
+    var h = document.createElement('div'); h.className = 'tt-h'; h.textContent = title; t.appendChild(h);
+    rows.forEach(function (r) {
+      var row = document.createElement('div'); row.className = 'tt-row';
+      var k = document.createElement('span'); k.className = 'tt-key'; k.style.borderColor = r.color || 'transparent';
+      var n = document.createElement('span'); n.textContent = r.name;
+      var v = document.createElement('b'); v.textContent = r.value;
+      row.appendChild(k); row.appendChild(n); row.appendChild(v); t.appendChild(row);
+    });
+    t.hidden = false;
+    var pad = 14, vw = window.innerWidth, vh = window.innerHeight;
+    var bw = t.offsetWidth, bh = t.offsetHeight;
+    var x = evt.clientX + pad, y = evt.clientY + pad;
+    if (x + bw > vw - 8) x = evt.clientX - bw - pad;
+    if (y + bh > vh - 8) y = evt.clientY - bh - pad;
+    t.style.left = Math.max(8, x) + 'px';
+    t.style.top = Math.max(8, y) + 'px';
+  }
+  function hideTip() { var t = tooltip(); if (t) t.hidden = true; }
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  // Push labels apart vertically so they never overlap.
+  function spread(items, minGap, lo, hi) {
+    items.sort(function (a, b) { return a.y - b.y; });
+    for (var k = 0; k < 4; k++) {
+      for (var i = 1; i < items.length; i++) {
+        if (items[i].y - items[i - 1].y < minGap) items[i].y = items[i - 1].y + minGap;
+      }
+      var over = items.length ? items[items.length - 1].y - hi : 0;
+      if (over > 0) for (i = 0; i < items.length; i++) items[i].y -= over;
+      if (items.length && items[0].y < lo) {
+        var d = lo - items[0].y; for (i = 0; i < items.length; i++) items[i].y += d;
+      }
+    }
+    return items;
+  }
+
+  /* ---------------------------- time series ---------------------------- */
+  // opts: { n, historyLen, labels[], data[{pi,u,i,qe,iEff,g}], goalPi, goalU, shock:{index,name}|null }
+  function timeSeries(container, opts) {
+    var W = Math.max(300, container.clientWidth || 600);
+    var narrow = W < 520;
+    var H = Math.round(clamp(W * 0.42, 250, 390));
+    var m = { l: 34, r: narrow ? 92 : 128, t: 22, b: 26 };
+    var svg = svgFor(container, W, H);
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var n = opts.n, data = opts.data;
+
+    var vals = [opts.goalPi, opts.goalU, 0];
+    data.forEach(function (d) { vals.push(d.pi, d.u, d.i, d.iEff); });
+    var lo = Math.min(-1, Math.floor(Math.min.apply(null, vals) - 0.5));
+    var hi = Math.max(8, Math.ceil(Math.max.apply(null, vals) + 0.5));
+    var st = niceStep(hi - lo, 6);
+    lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    var X = function (i) { return m.l + (n > 1 ? i * pw / (n - 1) : 0); };
+    var Y = function (v) { return m.t + (hi - v) * ph / (hi - lo); };
+
+    var ax = el('g', { 'class': 'ax' }, svg);
+    // your term
+    var x0 = X(opts.historyLen - 0.5);
+    el('rect', { 'class': 'term-shade', x: x0, y: m.t, width: X(n - 1) - x0 + 6, height: ph }, svg);
+    el('text', { 'class': 'term-tag', x: x0 + 6, y: m.t - 8 }, svg, 'YOUR TERM');
+    // grid + y labels
+    for (var v = lo; v <= hi + 1e-9; v += st) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: m.l, x2: m.l + pw + 6, y1: Y(v), y2: Y(v) }, ax);
+      el('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, ax, fmt(v, 0) + (v === hi ? '%' : ''));
+    }
+    // x labels: start of each year
+    opts.labels.forEach(function (lab, i) {
+      if (i === 0) el('text', { x: X(i), y: H - 8, 'text-anchor': 'start' }, ax, 'Before');
+      else if (lab.year > 0 && lab.q === 1) el('text', { x: X(i), y: H - 8, 'text-anchor': 'middle' }, ax, (narrow ? 'Y' : 'Year ') + lab.year);
+    });
+
+    // goals
+    el('line', { 'class': 'goal pi', x1: m.l, x2: m.l + pw + 6, y1: Y(opts.goalPi), y2: Y(opts.goalPi) }, svg);
+    el('line', { 'class': 'goal u', x1: m.l, x2: m.l + pw + 6, y1: Y(opts.goalU), y2: Y(opts.goalU) }, svg);
+
+    // shock marker (shown at the end of the game)
+    if (opts.shock) {
+      var sx = X(opts.shock.index);
+      el('line', { 'class': 'shock-line', x1: sx, x2: sx, y1: m.t, y2: m.t + ph }, svg);
+      el('text', { 'class': 'shock-lbl', x: sx + 4, y: m.t + 12 }, svg, opts.shock.name);
+    }
+
+    // QE: dotted line for the rate-equivalent stance below zero
+    var qeRuns = [], run = null;
+    data.forEach(function (d, i) {
+      if (d.qe > 0) { if (!run) { run = []; if (i > 0) run.push([X(i - 1), Y(data[i - 1].iEff)]); } run.push([X(i), Y(d.iEff)]); }
+      else if (run) { run.push([X(i), Y(d.iEff)]); qeRuns.push(run); run = null; }
+    });
+    if (run) qeRuns.push(run);
+    qeRuns.forEach(function (r, k) {
+      el('path', { 'class': 'series i', d: path(r), 'stroke-dasharray': '2 4', 'stroke-width': 2 }, svg);
+      if (k === 0) {
+        var low = r.reduce(function (a, p) { return p[1] > a[1] ? p : a; }, r[0]);
+        el('text', { 'class': 'qe-lbl', x: low[0] + 4, y: low[1] + 13 }, svg, 'QE');
+      }
+    });
+
+    var series = [
+      { key: 'pi', name: 'Inflation' },
+      { key: 'u', name: 'Unemployment' },
+      { key: 'i', name: 'Fed funds' }
+    ];
+    if (data.length) {
+      series.forEach(function (s) {
+        var pts = data.map(function (d, i) { return [X(i), Y(d[s.key])]; });
+        el('path', { 'class': 'series ' + s.key, d: path(pts) }, svg);
+      });
+      var li = data.length - 1, lx = X(li);
+      var labs = series.map(function (s) { return { s: s, y: Y(data[li][s.key]), y0: Y(data[li][s.key]) }; });
+      spread(labs, 15, m.t + 4, m.t + ph);
+      labs.forEach(function (L) {
+        el('circle', { 'class': 'dot ' + L.s.key, cx: lx, cy: L.y0, r: 4.5 }, svg);
+        var t = el('text', { 'class': 'endlbl', x: lx + 9, y: L.y + 4 }, svg);
+        el('tspan', null, t, fmt(data[li][L.s.key], narrow ? 1 : 2) + '%');
+        if (!narrow || li < n - 3) el('tspan', { 'class': 'nm', dx: 4 }, t, L.s.name);
+      });
+    }
+
+    // crosshair + tooltip
+    var cross = el('line', { 'class': 'cross', y1: m.t, y2: m.t + ph, visibility: 'hidden' }, svg);
+    var hit = el('rect', { 'class': 'hit', x: m.l - 6, y: m.t, width: pw + 12, height: ph }, svg);
+    function onMove(evt) {
+      if (!data.length) return;
+      var r = svg.getBoundingClientRect();
+      var px = (evt.clientX - r.left) * W / r.width;
+      var i = clamp(Math.round((px - m.l) / (pw / (n - 1))), 0, data.length - 1);
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+      var d = data[i], lab = opts.labels[i];
+      var rows = [
+        { name: 'Inflation', value: fmt(d.pi, 2) + '%', color: cssVar('--pi') },
+        { name: 'Unemployment', value: fmt(d.u, 2) + '%', color: cssVar('--u') },
+        { name: 'Fed funds rate', value: fmt(d.i, 2) + '%', color: cssVar('--i') }
+      ];
+      if (d.qe > 0) rows.push({ name: 'QE (rate equivalent)', value: fmt(d.iEff, 2) + '%' });
+      rows.push({ name: 'Real GDP growth', value: fmt(d.g, 1) + '%' });
+      showTip(evt, lab.text, rows);
+    }
+    hit.addEventListener('pointermove', onMove);
+    hit.addEventListener('pointerdown', onMove);
+    hit.addEventListener('pointerleave', function () { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+  }
+
+  /* ------------------------------- AD-AS ------------------------------- */
+  // opts: { cur:{S,Ee,gStar,c,g,pi}, prev, trail:[{g,pi}], kappa, goal:{g,pi} }
+  function adas(container, opts) {
+    var W = Math.max(280, container.clientWidth || 420);
+    var H = Math.round(clamp(W * 0.78, 270, 420));
+    var m = { l: 40, r: 14, t: 14, b: 40 };
+    var svg = svgFor(container, W, H);
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var cur = opts.cur, prev = opts.prev, k = opts.kappa;
+
+    var xs = [cur.g, cur.gStar, opts.goal.g], ys = [cur.pi, opts.goal.pi];
+    if (prev) { xs.push(prev.g, prev.gStar); ys.push(prev.pi); }
+    (opts.trail || []).forEach(function (p) { xs.push(p.g); ys.push(p.pi); });
+    var xlo = Math.min(-4, Math.floor(Math.min.apply(null, xs) - 2)), xhi = Math.max(8, Math.ceil(Math.max.apply(null, xs) + 2));
+    var ylo = Math.min(-2, Math.floor(Math.min.apply(null, ys) - 2)), yhi = Math.max(8, Math.ceil(Math.max.apply(null, ys) + 2));
+    var sx = niceStep(xhi - xlo, 7), sy = niceStep(yhi - ylo, 6);
+    xlo = Math.floor(xlo / sx) * sx; xhi = Math.ceil(xhi / sx) * sx;
+    ylo = Math.floor(ylo / sy) * sy; yhi = Math.ceil(yhi / sy) * sy;
+    var X = function (g) { return m.l + (g - xlo) * pw / (xhi - xlo); };
+    var Y = function (p) { return m.t + (yhi - p) * ph / (yhi - ylo); };
+
+    var clipId = 'adclip' + Math.floor(Math.random() * 1e6);
+    var defs = el('defs', null, svg);
+    var cp = el('clipPath', { id: clipId }, defs);
+    el('rect', { x: m.l, y: m.t, width: pw, height: ph }, cp);
+
+    var ax = el('g', { 'class': 'ax' }, svg);
+    var v;
+    for (v = xlo; v <= xhi + 1e-9; v += sx) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: X(v), x2: X(v), y1: m.t, y2: m.t + ph }, ax);
+      el('text', { x: X(v), y: m.t + ph + 15, 'text-anchor': 'middle' }, ax, fmt(v, 0));
+    }
+    for (v = ylo; v <= yhi + 1e-9; v += sy) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v) }, ax);
+      el('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, ax, fmt(v, 0));
+    }
+    el('text', { 'class': 'title', x: m.l + pw / 2, y: H - 6, 'text-anchor': 'middle' }, ax, 'Real GDP growth rate (%)');
+    el('text', { 'class': 'title', x: 12, y: m.t + ph / 2, transform: 'rotate(-90 12 ' + (m.t + ph / 2) + ')', 'text-anchor': 'middle' }, ax, 'Inflation rate (%)');
+
+    var g = el('g', { 'clip-path': 'url(#' + clipId + ')' }, svg);
+    function curves(s, ghost) {
+      var cls = ghost ? ' ghost' : '';
+      el('line', { 'class': 'curve lras' + cls, x1: X(s.gStar), x2: X(s.gStar), y1: m.t, y2: m.t + ph }, g);
+      el('line', { 'class': 'curve ad' + cls, x1: X(xlo), y1: Y(s.S - xlo), x2: X(xhi), y2: Y(s.S - xhi) }, g);
+      var sr = function (gg) { return s.Ee + s.c + (s.slack || 0) + k * (gg - s.gStar); };
+      el('line', { 'class': 'curve sras' + cls, x1: X(xlo), y1: Y(sr(xlo)), x2: X(xhi), y2: Y(sr(xhi)) }, g);
+    }
+    if (prev) curves(prev, true);
+    curves(cur, false);
+
+    // trail of recent outcomes
+    var trail = opts.trail || [];
+    if (trail.length > 1) {
+      el('path', { 'class': 'trail-line', d: path(trail.map(function (p) { return [X(p.g), Y(p.pi)]; })) }, g);
+      trail.slice(0, -1).forEach(function (p, i) {
+        el('circle', { 'class': 'trail', cx: X(p.g), cy: Y(p.pi), r: 2.5, opacity: (0.25 + 0.6 * (i + 1) / trail.length).toFixed(2) }, g);
+      });
+    }
+    // goal point
+    el('circle', { 'class': 'goalpt', cx: X(opts.goal.g), cy: Y(opts.goal.pi), r: 7 }, svg);
+    el('text', { 'class': 'goalpt-lbl', x: X(opts.goal.g) - 10, y: Y(opts.goal.pi) + 18, 'text-anchor': 'end' }, svg, 'Goal');
+
+    // labels for the current curves
+    var adLx = xhi - 0.4, adLy = cur.S - adLx;
+    if (adLy < ylo + 0.8) { adLy = ylo + 0.8; adLx = cur.S - adLy; }
+    el('text', { 'class': 'curve-lbl ad', x: X(adLx) + 4, y: Y(adLy) - 6, 'text-anchor': adLx > xhi - 1.5 ? 'end' : 'start' }, svg, 'AD');
+    var srBase = cur.Ee + cur.c + (cur.slack || 0);
+    var srLx = xhi - 0.4, srLy = srBase + k * (srLx - cur.gStar);
+    if (srLy > yhi - 0.6) { srLy = yhi - 0.6; srLx = cur.gStar + (srLy - srBase) / k; }
+    el('text', { 'class': 'curve-lbl sras', x: X(srLx) - 2, y: Y(srLy) + 16, 'text-anchor': 'end' }, svg, 'SRAS');
+    el('text', { 'class': 'curve-lbl lras', x: X(cur.gStar) + 5, y: m.t + 13 }, svg, 'LRAS');
+
+    // equilibrium
+    var ex = X(cur.g), ey = Y(cur.pi);
+    el('circle', { 'class': 'eqm', cx: ex, cy: ey, r: 6 }, svg);
+    var right = ex < m.l + pw - 90;
+    el('text', { 'class': 'eqm-lbl', x: right ? ex + 10 : ex - 10, y: ey - 9, 'text-anchor': right ? 'start' : 'end' }, svg,
+      'g ' + fmt(cur.g) + '%, π ' + fmt(cur.pi) + '%');
+  }
+
+  /* ------------------------------ compare ------------------------------ */
+  // opts: { title, key, goal, runs:{you,taylor,hold}, labels }
+  function compare(container, opts) {
+    var W = Math.max(240, container.clientWidth || 300);
+    var H = Math.round(clamp(W * 0.62, 170, 230));
+    var m = { l: 30, r: 10, t: 10, b: 22 };
+    var svg = svgFor(container, W, H);
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var runs = opts.runs, key = opts.key, n = runs.you.length;
+    var vals = [opts.goal === null ? 0 : opts.goal];
+    ['you', 'taylor', 'hold'].forEach(function (r) { runs[r].forEach(function (d) { vals.push(d[key]); }); });
+    var lo = Math.floor(Math.min.apply(null, vals) - 0.3), hi = Math.ceil(Math.max.apply(null, vals) + 0.3);
+    var st = niceStep(hi - lo, 4); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    var X = function (i) { return m.l + i * pw / Math.max(1, n - 1); };
+    var Y = function (v) { return m.t + (hi - v) * ph / (hi - lo); };
+    var ax = el('g', { 'class': 'ax' }, svg);
+    for (var v = lo; v <= hi + 1e-9; v += st) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v) }, ax);
+      el('text', { x: m.l - 5, y: Y(v) + 4, 'text-anchor': 'end' }, ax, fmt(v, 0));
+    }
+    for (var q = 0; q < n; q += 4) el('text', { x: X(q), y: H - 6, 'text-anchor': q === 0 ? 'start' : 'middle' }, ax, 'Y' + (q / 4 + 1));
+    if (opts.goal !== null) el('line', { 'class': 'cmp-goal', x1: m.l, x2: m.l + pw, y1: Y(opts.goal), y2: Y(opts.goal) }, svg);
+    ['hold', 'taylor', 'you'].forEach(function (r) {
+      el('path', { 'class': 'cmp-' + r, d: path(runs[r].map(function (d, i) { return [X(i), Y(d[key])]; })) }, svg);
+    });
+    var hit = el('rect', { 'class': 'hit', x: m.l, y: m.t, width: pw, height: ph }, svg);
+    var cross = el('line', { 'class': 'cross', y1: m.t, y2: m.t + ph, visibility: 'hidden' }, svg);
+    hit.addEventListener('pointermove', function (evt) {
+      var r = svg.getBoundingClientRect();
+      var i = clamp(Math.round(((evt.clientX - r.left) * W / r.width - m.l) / (pw / Math.max(1, n - 1))), 0, n - 1);
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+      showTip(evt, opts.title + ', ' + opts.labels[i], [
+        { name: 'Your policy', value: fmt(runs.you[i][key], 2) + '%', color: cssVar('--ink') },
+        { name: 'Taylor rule', value: fmt(runs.taylor[i][key], 2) + '%', color: cssVar('--accent') },
+        { name: 'No change', value: fmt(runs.hold[i][key], 2) + '%', color: cssVar('--muted') }
+      ]);
+    });
+    hit.addEventListener('pointerleave', function () { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+  }
+
+  root.FedCharts = {
+    timeSeries: timeSeries, adas: adas, compare: compare, hideTip: hideTip,
+    // Shared helpers, reused by the IS-LM game's charts.
+    util: { el: el, clamp: clamp, fmt: fmt, path: path, niceStep: niceStep, svgFor: svgFor, showTip: showTip, hideTip: hideTip, cssVar: cssVar, spread: spread }
+  };
+})(window);
+</script>
+<script>
+/*
+ * Crowding Out: SVG charts (no libraries). Uses the helpers exported by
+ * js/charts.js (FedCharts.util), so that file must be loaded first.
+ *   ISLMCharts.timeSeries  - inflation, unemployment, the interest rate and money growth by quarter
+ *   ISLMCharts.islm        - the IS-LM diagram for the current quarter
+ *   ISLMCharts.phillips    - the Phillips curve this quarter (inflation against the output gap)
+ *   ISLMCharts.budget      - government purchases and taxes by quarter
+ *   ISLMCharts.compare     - small multiples for the end-of-game comparison
+ */
+(function (root) {
+  'use strict';
+  var U = root.FedCharts.util;
+  var el = U.el, clamp = U.clamp, fmt = U.fmt, path = U.path, niceStep = U.niceStep, svgFor = U.svgFor;
+  var showTip = U.showTip, hideTip = U.hideTip, cssVar = U.cssVar, spread = U.spread;
+
+  function axisBox(svg, m, pw, ph, lo, hi, st, Y, pctTop) {
+    var ax = el('g', { 'class': 'ax' }, svg);
+    for (var v = lo; v <= hi + 1e-9; v += st) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: m.l, x2: m.l + pw + 6, y1: Y(v), y2: Y(v) }, ax);
+      el('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, ax, fmt(v, 0) + (pctTop && Math.abs(v - hi) < 1e-9 ? '%' : ''));
+    }
+    return ax;
+  }
+
+  /* ---------------------------- time series ---------------------------- */
+  // opts: { n, historyLen, labels[], data[{pi,u,i,mu,zlb}], goalPi, goalU, shock:{index,name}|null }
+  function timeSeries(container, opts) {
+    var W = Math.max(300, container.clientWidth || 600);
+    var narrow = W < 520;
+    var H = Math.round(clamp(W * 0.42, 250, 390));
+    var m = { l: 34, r: narrow ? 96 : 134, t: 22, b: 26 };
+    var svg = svgFor(container, W, H);
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var n = opts.n, data = opts.data;
+
+    var vals = [opts.goalPi, opts.goalU, 0];
+    data.forEach(function (d) { vals.push(d.pi, d.u, d.i, d.mu); });
+    var lo = Math.min(-1, Math.floor(Math.min.apply(null, vals) - 0.5));
+    var hi = Math.max(8, Math.ceil(Math.max.apply(null, vals) + 0.5));
+    var st = niceStep(hi - lo, 6);
+    lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    var X = function (i) { return m.l + (n > 1 ? i * pw / (n - 1) : 0); };
+    var Y = function (v) { return m.t + (hi - v) * ph / (hi - lo); };
+
+    var x0 = X(opts.historyLen - 0.5);
+    el('rect', { 'class': 'term-shade', x: x0, y: m.t, width: X(n - 1) - x0 + 6, height: ph }, svg);
+    el('text', { 'class': 'term-tag', x: x0 + 6, y: m.t - 8 }, svg, 'YOUR TERM');
+    var ax = axisBox(svg, m, pw, ph, lo, hi, st, Y, true);
+    opts.labels.forEach(function (lab, i) {
+      if (i === 0) el('text', { x: X(i), y: H - 8, 'text-anchor': 'start' }, ax, 'Before');
+      else if (lab.year > 0 && lab.q === 1) el('text', { x: X(i), y: H - 8, 'text-anchor': 'middle' }, ax, (narrow ? 'Y' : 'Year ') + lab.year);
+    });
+    el('line', { 'class': 'goal pi', x1: m.l, x2: m.l + pw + 6, y1: Y(opts.goalPi), y2: Y(opts.goalPi) }, svg);
+    el('line', { 'class': 'goal u', x1: m.l, x2: m.l + pw + 6, y1: Y(opts.goalU), y2: Y(opts.goalU) }, svg);
+    if (opts.shock) {
+      var sx = X(opts.shock.index);
+      el('line', { 'class': 'shock-line', x1: sx, x2: sx, y1: m.t, y2: m.t + ph }, svg);
+      el('text', { 'class': 'shock-lbl', x: sx + 4, y: m.t + 12 }, svg, opts.shock.name);
+    }
+    var series = [
+      { key: 'mu', name: 'Money growth', cls: 'mu', dash: '3 4' },
+      { key: 'pi', name: 'Inflation', cls: 'pi' },
+      { key: 'u', name: 'Unemployment', cls: 'u' },
+      { key: 'i', name: 'Interest rate', cls: 'i' }
+    ];
+    if (data.length) {
+      series.forEach(function (s) {
+        var pts = data.map(function (d, i) { return [X(i), Y(d[s.key])]; });
+        el('path', { 'class': 'series ' + s.cls, d: path(pts), 'stroke-dasharray': s.dash || null, 'stroke-width': s.dash ? 1.5 : null }, svg);
+      });
+      // mark quarters at the zero lower bound
+      data.forEach(function (d, i) { if (d.zlb) el('circle', { 'class': 'zlb-dot', cx: X(i), cy: Y(d.i), r: 3 }, svg); });
+      var li = data.length - 1, lx = X(li);
+      var labs = series.map(function (s) { return { s: s, y: Y(data[li][s.key]), y0: Y(data[li][s.key]) }; });
+      spread(labs, 15, m.t + 4, m.t + ph);
+      labs.forEach(function (L) {
+        el('circle', { 'class': 'dot ' + L.s.cls, cx: lx, cy: L.y0, r: L.s.dash ? 3 : 4.5 }, svg);
+        var t = el('text', { 'class': 'endlbl', x: lx + 9, y: L.y + 4 }, svg);
+        el('tspan', null, t, fmt(data[li][L.s.key], narrow ? 1 : 2) + '%');
+        if (!narrow || li < n - 3) el('tspan', { 'class': 'nm', dx: 4 }, t, L.s.name);
+      });
+    }
+    var cross = el('line', { 'class': 'cross', y1: m.t, y2: m.t + ph, visibility: 'hidden' }, svg);
+    var hit = el('rect', { 'class': 'hit', x: m.l - 6, y: m.t, width: pw + 12, height: ph }, svg);
+    function onMove(evt) {
+      if (!data.length) return;
+      var r = svg.getBoundingClientRect();
+      var px = (evt.clientX - r.left) * W / r.width;
+      var i = clamp(Math.round((px - m.l) / (pw / (n - 1))), 0, data.length - 1);
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+      var d = data[i], lab = opts.labels[i];
+      showTip(evt, lab.text, [
+        { name: 'Inflation', value: fmt(d.pi, 2) + '%', color: cssVar('--pi') },
+        { name: 'Unemployment', value: fmt(d.u, 2) + '%', color: cssVar('--u') },
+        { name: 'Interest rate', value: fmt(d.i, 2) + '%' + (d.zlb ? ' (zero bound)' : ''), color: cssVar('--i') },
+        { name: 'Money growth', value: fmt(d.mu, 1) + '%', color: cssVar('--mu') },
+        { name: 'Output gap', value: fmt(d.y, 1) + '%' },
+        { name: 'G / T (% of GDP)', value: fmt(d.G, 1) + ' / ' + fmt(d.T, 1) }
+      ]);
+    }
+    hit.addEventListener('pointermove', onMove);
+    hit.addEventListener('pointerdown', onMove);
+    hit.addEventListener('pointerleave', function () { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+  }
+
+  /* -------------------------------- IS-LM -------------------------------- */
+  // opts: { cur, prev, trail:[{Y,r}], p, yBar }
+  // cur/prev: records with Y, r, i, Ee, x, eta, G, T, eps, zlb.
+  function isCurve(p, s) { // r as a function of Y along IS
+    var A = p.Cbar - p.MPC * s.T + p.Ibar + s.G + s.eps;
+    return function (Y) { return (A - (1 - p.MPC) * Y) / p.d; };
+  }
+  function lmCurve(p, s, zlb) { // r as a function of Y along LM (flat at i = 0)
+    return function (Y) {
+      var i = (p.e * Y - s.x + s.eta) / p.f;
+      if (zlb) i = Math.max(0, i);
+      return i - s.Ee;
+    };
+  }
+  function islm(container, opts) {
+    var W = Math.max(280, container.clientWidth || 420);
+    var H = Math.round(clamp(W * 0.78, 270, 420));
+    var m = { l: 40, r: 14, t: 14, b: 40 };
+    var svg = svgFor(container, W, H);
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var cur = opts.cur, prev = opts.prev, p = opts.p;
+
+    var xs = [cur.Y, 100], ys = [cur.r, p.rStar, -cur.Ee];
+    if (prev) { xs.push(prev.Y); ys.push(prev.r); }
+    (opts.trail || []).forEach(function (q) { xs.push(q.Y); ys.push(q.r); });
+    var xlo = Math.min(92, Math.floor(Math.min.apply(null, xs) - 2)), xhi = Math.max(108, Math.ceil(Math.max.apply(null, xs) + 2));
+    var ylo = Math.min(-2, Math.floor(Math.min.apply(null, ys) - 1)), yhi = Math.max(6, Math.ceil(Math.max.apply(null, ys) + 2));
+    var sx = niceStep(xhi - xlo, 7), sy = niceStep(yhi - ylo, 6);
+    xlo = Math.floor(xlo / sx) * sx; xhi = Math.ceil(xhi / sx) * sx;
+    ylo = Math.floor(ylo / sy) * sy; yhi = Math.ceil(yhi / sy) * sy;
+    var X = function (v) { return m.l + (v - xlo) * pw / (xhi - xlo); };
+    var Y = function (v) { return m.t + (yhi - v) * ph / (yhi - ylo); };
+
+    var clipId = 'isclip' + Math.floor(Math.random() * 1e6);
+    var cp = el('clipPath', { id: clipId }, el('defs', null, svg));
+    el('rect', { x: m.l, y: m.t, width: pw, height: ph }, cp);
+
+    var ax = el('g', { 'class': 'ax' }, svg), v;
+    for (v = xlo; v <= xhi + 1e-9; v += sx) {
+      el('line', { 'class': 'grid', x1: X(v), x2: X(v), y1: m.t, y2: m.t + ph }, ax);
+      el('text', { x: X(v), y: m.t + ph + 15, 'text-anchor': 'middle' }, ax, fmt(v, 0));
+    }
+    for (v = ylo; v <= yhi + 1e-9; v += sy) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v) }, ax);
+      el('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, ax, fmt(v, 0));
+    }
+    el('text', { 'class': 'title', x: m.l + pw / 2, y: H - 6, 'text-anchor': 'middle' }, ax, 'Output, Y (potential = 100)');
+    el('text', { 'class': 'title', x: 12, y: m.t + ph / 2, transform: 'rotate(-90 12 ' + (m.t + ph / 2) + ')', 'text-anchor': 'middle' }, ax, 'Real interest rate, r (%)');
+
+    var g = el('g', { 'clip-path': 'url(#' + clipId + ')' }, svg);
+    function sample(fn) {
+      var pts = [], N = 40;
+      for (var k = 0; k <= N; k++) { var yy = xlo + (xhi - xlo) * k / N; pts.push([X(yy), Y(fn(yy))]); }
+      return pts;
+    }
+    function curves(s, ghost) {
+      var cls = ghost ? ' ghost' : '';
+      el('path', { 'class': 'curve is' + cls, d: path(sample(isCurve(p, s))) }, g);
+      el('path', { 'class': 'curve lm' + cls, d: path(sample(lmCurve(p, s, p.zlb))) }, g);
+    }
+    // potential output
+    el('line', { 'class': 'curve lras', x1: X(100), x2: X(100), y1: m.t, y2: m.t + ph }, g);
+    if (prev) curves(prev, true);
+    curves(cur, false);
+    // neutral real rate guide
+    el('line', { 'class': 'goal u', x1: m.l, x2: m.l + pw, y1: Y(p.rStar), y2: Y(p.rStar), opacity: 0.6 }, g);
+
+    var trail = opts.trail || [];
+    if (trail.length > 1) {
+      el('path', { 'class': 'trail-line', d: path(trail.map(function (q) { return [X(q.Y), Y(q.r)]; })) }, g);
+      trail.slice(0, -1).forEach(function (q, i) {
+        el('circle', { 'class': 'trail', cx: X(q.Y), cy: Y(q.r), r: 2.5, opacity: (0.25 + 0.6 * (i + 1) / trail.length).toFixed(2) }, g);
+      });
+    }
+    el('circle', { 'class': 'goalpt', cx: X(100), cy: Y(p.rStar), r: 7 }, svg);
+    el('text', { 'class': 'goalpt-lbl', x: X(100) + 10, y: Y(p.rStar) + 18 }, svg, 'Goal');
+
+    // labels
+    var isF = isCurve(p, cur), lmF = lmCurve(p, cur, p.zlb);
+    var isLx = xhi - 0.3, isLy = isF(isLx);
+    if (isLy < ylo + 0.5) { isLy = ylo + 0.5; isLx = (p.Cbar - p.MPC * cur.T + p.Ibar + cur.G + cur.eps - p.d * isLy) / (1 - p.MPC); }
+    el('text', { 'class': 'curve-lbl is', x: X(isLx) - 2, y: Y(isLy) - 6, 'text-anchor': 'end' }, svg, 'IS');
+    var lmLx = xhi - 0.3, lmLy = lmF(lmLx);
+    if (lmLy > yhi - 0.5) { lmLy = yhi - 0.5; lmLx = (p.f * (lmLy + cur.Ee) + cur.x - cur.eta) / p.e; }
+    el('text', { 'class': 'curve-lbl lm', x: X(lmLx) - 2, y: Y(lmLy) + 16, 'text-anchor': 'end' }, svg, 'LM');
+    el('text', { 'class': 'curve-lbl lras', x: X(100) + 5, y: m.t + 13 }, svg, 'Ȳ');
+    if (cur.zlb) el('text', { 'class': 'zlb-lbl', x: X(xlo) + 6, y: Y(-cur.Ee) + 15 }, svg, 'i = 0: liquidity trap');
+
+    var ex = X(cur.Y), ey = Y(cur.r);
+    el('circle', { 'class': 'eqm', cx: ex, cy: ey, r: 6 }, svg);
+    var right = ex < m.l + pw - 110;
+    el('text', { 'class': 'eqm-lbl', x: right ? ex + 10 : ex - 10, y: ey - 9, 'text-anchor': right ? 'start' : 'end' }, svg,
+      'Y ' + fmt(cur.Y) + ', r ' + fmt(cur.r) + '%, i ' + fmt(cur.i) + '%');
+  }
+
+  /* ----------------------------- Phillips curve ----------------------------- */
+  // opts: { cur:{y,pi,Ee,nu}, prev, p, trail:[{y,pi}] }
+  function phillips(container, opts) {
+    var W = Math.max(240, container.clientWidth || 320);
+    var H = Math.round(clamp(W * 0.7, 200, 300));
+    var m = { l: 36, r: 12, t: 12, b: 36 };
+    var svg = svgFor(container, W, H);
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var cur = opts.cur, prev = opts.prev, p = opts.p;
+    var xs = [cur.y, 0], ys = [cur.pi, p.piStar, cur.Ee];
+    if (prev) { xs.push(prev.y); ys.push(prev.pi); }
+    (opts.trail || []).forEach(function (q) { xs.push(q.y); ys.push(q.pi); });
+    var xlo = Math.min(-5, Math.floor(Math.min.apply(null, xs) - 1)), xhi = Math.max(5, Math.ceil(Math.max.apply(null, xs) + 1));
+    var ylo = Math.min(-1, Math.floor(Math.min.apply(null, ys) - 1)), yhi = Math.max(5, Math.ceil(Math.max.apply(null, ys) + 1));
+    var X = function (v) { return m.l + (v - xlo) * pw / (xhi - xlo); };
+    var Y = function (v) { return m.t + (yhi - v) * ph / (yhi - ylo); };
+    var ax = el('g', { 'class': 'ax' }, svg), v;
+    var sx = niceStep(xhi - xlo, 6), sy = niceStep(yhi - ylo, 5);
+    for (v = Math.ceil(xlo / sx) * sx; v <= xhi + 1e-9; v += sx) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: X(v), x2: X(v), y1: m.t, y2: m.t + ph }, ax);
+      el('text', { x: X(v), y: m.t + ph + 14, 'text-anchor': 'middle' }, ax, (v > 0 ? '+' : '') + fmt(v, 0));
+    }
+    for (v = Math.ceil(ylo / sy) * sy; v <= yhi + 1e-9; v += sy) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v) }, ax);
+      el('text', { x: m.l - 5, y: Y(v) + 4, 'text-anchor': 'end' }, ax, fmt(v, 0));
+    }
+    el('text', { 'class': 'title', x: m.l + pw / 2, y: H - 4, 'text-anchor': 'middle' }, ax, 'Output gap, Y − Ȳ (%)');
+    el('text', { 'class': 'title', x: 11, y: m.t + ph / 2, transform: 'rotate(-90 11 ' + (m.t + ph / 2) + ')', 'text-anchor': 'middle' }, ax, 'Inflation (%)');
+    var clipId = 'pcclip' + Math.floor(Math.random() * 1e6);
+    var cp = el('clipPath', { id: clipId }, el('defs', null, svg));
+    el('rect', { x: m.l, y: m.t, width: pw, height: ph }, cp);
+    var g = el('g', { 'clip-path': 'url(#' + clipId + ')' }, svg);
+    function pc(s, ghost) {
+      el('line', { 'class': 'curve pc' + (ghost ? ' ghost' : ''), x1: X(xlo), y1: Y(s.Ee + s.nu + p.phi * xlo), x2: X(xhi), y2: Y(s.Ee + s.nu + p.phi * xhi) }, g);
+    }
+    if (prev) pc(prev, true);
+    pc(cur, false);
+    var trail = opts.trail || [];
+    if (trail.length > 1) el('path', { 'class': 'trail-line', d: path(trail.map(function (q) { return [X(q.y), Y(q.pi)]; })) }, g);
+    el('circle', { 'class': 'goalpt', cx: X(0), cy: Y(p.piStar), r: 6 }, svg);
+    el('circle', { 'class': 'eqm', cx: X(cur.y), cy: Y(cur.pi), r: 5 }, svg);
+    el('text', { 'class': 'curve-lbl pc', x: X(xhi) - 4, y: Y(cur.Ee + cur.nu + p.phi * xhi) - 6, 'text-anchor': 'end' }, svg, 'Phillips curve');
+  }
+
+  /* -------------------------------- budget -------------------------------- */
+  // opts: { n, historyLen, labels, data:[{G,T}], Gbar, Tbar }
+  function budget(container, opts) {
+    var W = Math.max(240, container.clientWidth || 320);
+    var H = Math.round(clamp(W * 0.45, 130, 190));
+    var m = { l: 30, r: 54, t: 10, b: 20 };
+    var svg = svgFor(container, W, H);
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var n = opts.n, data = opts.data;
+    var vals = [opts.Gbar, opts.Tbar];
+    data.forEach(function (d) { vals.push(d.G, d.T); });
+    var lo = Math.floor(Math.min.apply(null, vals) - 1), hi = Math.ceil(Math.max.apply(null, vals) + 1);
+    var st = niceStep(hi - lo, 3); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    var X = function (i) { return m.l + (n > 1 ? i * pw / (n - 1) : 0); };
+    var Y = function (v) { return m.t + (hi - v) * ph / (hi - lo); };
+    var ax = el('g', { 'class': 'ax' }, svg);
+    for (var v = lo; v <= hi + 1e-9; v += st) {
+      el('line', { 'class': 'grid', x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v) }, ax);
+      el('text', { x: m.l - 5, y: Y(v) + 4, 'text-anchor': 'end' }, ax, fmt(v, 0));
+    }
+    opts.labels.forEach(function (lab, i) { if (lab.year > 0 && lab.q === 1) el('text', { x: X(i), y: H - 6, 'text-anchor': 'middle' }, ax, 'Y' + lab.year); });
+    var x0 = X(opts.historyLen - 0.5);
+    el('rect', { 'class': 'term-shade', x: x0, y: m.t, width: X(n - 1) - x0, height: ph }, svg);
+    [['G', 'g'], ['T', 't']].forEach(function (s) {
+      var pts = [];
+      data.forEach(function (d, i) { // step line: settings in force
+        if (i > 0) pts.push([X(i) - pw / (n - 1) / 2, Y(d[s[0]])]);
+        pts.push([X(i), Y(d[s[0]])]);
+      });
+      el('path', { 'class': 'series ' + s[1], d: path(pts), 'stroke-width': 2 }, svg);
+      var li = data.length - 1;
+      var t = el('text', { 'class': 'endlbl', x: X(li) + 7, y: Y(data[li][s[0]]) + 4 }, svg);
+      el('tspan', null, t, s[0] + ' ' + fmt(data[li][s[0]], 1));
+    });
+  }
+
+  /* ------------------------------ compare ------------------------------ */
+  // opts: { title, key, goal, runs:{you,rules,passive}, labels }
+  function compare(container, opts) {
+    var W = Math.max(240, container.clientWidth || 300);
+    var H = Math.round(clamp(W * 0.62, 170, 230));
+    var m = { l: 30, r: 10, t: 10, b: 22 };
+    var svg = svgFor(container, W, H);
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var runs = opts.runs, key = opts.key, n = runs.you.length;
+    var keys = ['passive', 'rules', 'you'];
+    var vals = [opts.goal === null ? 0 : opts.goal];
+    keys.forEach(function (r) { runs[r].forEach(function (d) { vals.push(d[key]); }); });
+    var lo = Math.floor(Math.min.apply(null, vals) - 0.3), hi = Math.ceil(Math.max.apply(null, vals) + 0.3);
+    var st = niceStep(hi - lo, 4); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    var X = function (i) { return m.l + i * pw / Math.max(1, n - 1); };
+    var Y = function (v) { return m.t + (hi - v) * ph / (hi - lo); };
+    var ax = el('g', { 'class': 'ax' }, svg);
+    for (var v = lo; v <= hi + 1e-9; v += st) {
+      el('line', { 'class': Math.abs(v) < 1e-9 ? 'base' : 'grid', x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v) }, ax);
+      el('text', { x: m.l - 5, y: Y(v) + 4, 'text-anchor': 'end' }, ax, fmt(v, 0));
+    }
+    for (var q = 0; q < n; q += 4) el('text', { x: X(q), y: H - 6, 'text-anchor': q === 0 ? 'start' : 'middle' }, ax, 'Y' + (q / 4 + 1));
+    if (opts.goal !== null) el('line', { 'class': 'cmp-goal', x1: m.l, x2: m.l + pw, y1: Y(opts.goal), y2: Y(opts.goal) }, svg);
+    var cls = { passive: 'cmp-hold', rules: 'cmp-taylor', you: 'cmp-you' };
+    keys.forEach(function (r) {
+      el('path', { 'class': cls[r], d: path(runs[r].map(function (d, i) { return [X(i), Y(d[key])]; })) }, svg);
+    });
+    var hit = el('rect', { 'class': 'hit', x: m.l, y: m.t, width: pw, height: ph }, svg);
+    var cross = el('line', { 'class': 'cross', y1: m.t, y2: m.t + ph, visibility: 'hidden' }, svg);
+    hit.addEventListener('pointermove', function (evt) {
+      var r = svg.getBoundingClientRect();
+      var i = clamp(Math.round(((evt.clientX - r.left) * W / r.width - m.l) / (pw / Math.max(1, n - 1))), 0, n - 1);
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+      showTip(evt, opts.title + ', ' + opts.labels[i], [
+        { name: 'Your policy', value: fmt(runs.you[i][key], 2) + '%', color: cssVar('--ink') },
+        { name: 'Both on rules', value: fmt(runs.rules[i][key], 2) + '%', color: cssVar('--accent') },
+        { name: 'Passive', value: fmt(runs.passive[i][key], 2) + '%', color: cssVar('--muted') }
+      ]);
+    });
+    hit.addEventListener('pointerleave', function () { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+  }
+
+  root.ISLMCharts = { timeSeries: timeSeries, islm: islm, phillips: phillips, budget: budget, compare: compare, hideTip: hideTip };
+})(window);
+</script>
+<script>
+/*
+ * Crowding Out: user interface
+ */
+(function () {
+  'use strict';
+  var M = window.ISLM, News = window.ISLMNews, C = window.ISLMCharts;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var MODES = { fed: 'You: the Fed', fiscal: 'You: fiscal policy', two: 'Two players' };
+  var RULES = { fed: 'taylor', fiscal: 'countercyclical' };   // benchmark "both on rules"
+  var PASSIVE = { fed: 'kpercent', fiscal: 'passive' };
+
+  var state = {
+    game: null,
+    mode: 'fed',              // 'fed' | 'fiscal' | 'two'
+    fedRule: 'taylor',        // what the computer Fed follows
+    fiscalRule: 'countercyclical',
+    setting: { mu: 5, G: 20, T: 19 },  // the human decisions about to be made
+    opts: {},
+    demoTimer: null,
+    ended: false
+  };
+
+  /* ------------------------------ helpers ------------------------------ */
+  function f(x, d) { if (x < 0 && x > -0.005) x = 0; return x.toFixed(d === undefined ? 1 : d); }
+  function signed(x, d) {
+    var s = f(x, d);
+    if (Number(s) === 0) return '±0.0';
+    return (Number(s) > 0 ? '+' : '') + s;
+  }
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function clampInt(v, lo, hi) { v = parseInt(v, 10); return isNaN(v) ? undefined : Math.max(lo, Math.min(hi, v)); }
+  function humanFed() { return state.mode === 'fed' || state.mode === 'two'; }
+  function humanFiscal() { return state.mode === 'fiscal' || state.mode === 'two'; }
+
+  function qLabel(p, t) {
+    var gq = t - p.history + 1;
+    if (gq <= 0) {
+      var back = 1 - gq;
+      return { year: 0, q: 5 - back, text: back === 1 ? 'Quarter before your term' : back + ' quarters before your term' };
+    }
+    var year = Math.floor((gq - 1) / 4) + 1, q = ((gq - 1) % 4) + 1;
+    return { year: year, q: q, text: 'Year ' + year + ', Q' + q };
+  }
+
+  function readParams() {
+    var q = new URLSearchParams(location.search);
+    var o = {};
+    if (q.get('scenario')) o.scenario = q.get('scenario');
+    if (q.get('seed')) o.seed = parseInt(q.get('seed'), 10);
+    if (q.get('onset')) o.onset = parseInt(q.get('onset'), 10);
+    if (MODES[q.get('mode')]) o.mode = q.get('mode');
+    if (M.FED_RULES[q.get('fed')]) o.fedRule = q.get('fed');
+    if (M.FISCAL_RULES[q.get('fiscal')]) o.fiscalRule = q.get('fiscal');
+    var params = {};
+    if (q.get('quarters')) params.quarters = clampInt(q.get('quarters'), 8, 40);
+    if (q.get('un')) params.uN = parseFloat(q.get('un'));
+    if (q.get('flag') !== null) params.fiscalLag = clampInt(q.get('flag'), 0, 4);
+    if (q.get('debt') !== null && !isNaN(parseFloat(q.get('debt')))) params.debt0 = parseFloat(q.get('debt'));
+    if (q.get('anchor') === '0') params.anchored = false;
+    if (q.get('zlb') === '0') params.zlb = false;
+    o.params = params;
+    o.demo = q.get('demo') === '1';
+    return o;
+  }
+
+  /* ----------------------------- new game ----------------------------- */
+  function newGame(opts) {
+    stopDemo();
+    opts = opts || {};
+    state.opts = opts;
+    state.mode = MODES[opts.mode] ? opts.mode : state.mode;
+    state.fedRule = M.FED_RULES[opts.fedRule] ? opts.fedRule : state.fedRule;
+    state.fiscalRule = M.FISCAL_RULES[opts.fiscalRule] ? opts.fiscalRule : state.fiscalRule;
+    state.game = new M.Game({ seed: opts.seed, scenario: opts.scenario || 'random', onset: opts.onset, params: opts.params });
+    var last = state.game.last();
+    state.setting = { mu: last.mu, G: last.Gset, T: last.Tset };
+    state.ended = false;
+    $('dlgEnd').open && $('dlgEnd').close();
+    var p = state.game.p;
+    document.querySelectorAll('.goalPi').forEach(function (n) { n.textContent = f(p.piStar, 0) + '%'; });
+    document.querySelectorAll('.goalU').forEach(function (n) { n.textContent = f(p.uN, 1) + '%'; });
+    document.querySelectorAll('.muBar').forEach(function (n) { n.textContent = f(p.muBar, 0) + '%'; });
+    $('noteGoalPi').textContent = f(p.piStar, 0) + '%';
+    $('noteGoalU').textContent = f(p.uN, 1) + '%';
+    $('lagHelp').textContent = p.fiscalLag === 0 ? 'at once' : p.fiscalLag === 1 ? 'next quarter' : 'after ' + plural(p.fiscalLag, 'quarter');
+    var who = state.mode === 'two' ? 'a new Fed chair and a new Congress take office' : state.mode === 'fed' ? 'a new Fed chair takes office' : 'a new Congress takes office';
+    setNews({
+      head: 'Economy grows at a steady pace as ' + who,
+      deck: 'Inflation is ' + f(last.pi) + '% and unemployment ' + f(last.u) + '%. The interest rate is ' + f(last.i, 2) + '%, money is growing ' + f(last.mu) + '% a year, and the budget deficit is ' + f(last.deficit) + '% of GDP with debt at ' + f(last.debt, 0) + '% of GDP.'
+    }, 'Before your term');
+    buildPips();
+    renderAll();
+    if (opts.demo) startDemo();
+  }
+
+  /* ------------------------------ playing ------------------------------ */
+  // The decisions for the coming quarter: the human's settings, with the
+  // computer's rule filling the other role.
+  function decisions() {
+    var g = state.game;
+    var auto = g.ruleDecision(humanFed() ? null : state.fedRule, humanFiscal() ? null : state.fiscalRule);
+    return {
+      mu: humanFed() ? state.setting.mu : auto.mu,
+      G: humanFiscal() ? state.setting.G : auto.G,
+      T: humanFiscal() ? state.setting.T : auto.T
+    };
+  }
+
+  function playQuarter() {
+    var g = state.game;
+    if (!g || g.done()) return;
+    var dec = decisions();
+    g.play(dec);
+    // Carry the settings forward so "hold" is the default next quarter.
+    state.setting = { mu: dec.mu, G: dec.G, T: dec.T };
+    var t = g.hist.length - 1;
+    setNews(News.headline(g, t), qLabel(g.p, t).text);
+    renderAll();
+    if (g.done()) {
+      state.ended = true;
+      stopDemo();
+      setTimeout(showEnd, 500);
+    }
+  }
+
+  function nudge(key, dir) {
+    var g = state.game; if (!g || g.done()) return;
+    var p = g.p, s = state.setting;
+    if (key === 'mu') { if (!humanFed()) return; s.mu = M.clamp(M.roundStep(s.mu + dir * p.muStep, p.muStep), p.muMin, p.muMax); }
+    else { if (!humanFiscal()) return; s[key] = M.clamp(M.roundStep(s[key] + dir * p.gStep, p.gStep), p.gMin, p.gMax); }
+    renderDecision();
+  }
+
+  /* ------------------------------ rendering ------------------------------ */
+  function renderAll() {
+    renderTerm();
+    renderDecision();
+    renderTiles();
+    renderCharts();
+    renderTable();
+  }
+
+  function buildPips() {
+    var ol = $('pips'); ol.textContent = '';
+    for (var q = 1; q <= state.game.p.quarters; q++) {
+      var li = document.createElement('li');
+      if (q > 1 && (q - 1) % 4 === 0) li.className = 'year';
+      ol.appendChild(li);
+    }
+  }
+
+  function renderTerm() {
+    var g = state.game, p = g.p, played = g.quarter();
+    var lis = $('pips').children;
+    for (var i = 0; i < lis.length; i++) {
+      lis[i].classList.toggle('done', i < played);
+      lis[i].classList.toggle('now', i === played && !g.done());
+    }
+    var nextLab = qLabel(p, g.hist.length);
+    $('termLabel').textContent = g.done() ? 'Term complete' : nextLab.text;
+    var left = p.quarters - played;
+    $('termLeft').textContent = g.done() ? '' : left + (left === 1 ? ' quarter left' : ' quarters left');
+    $('statsQ').textContent = qLabel(p, g.hist.length - 1).text.replace('Quarter before your term', 'before your term');
+    var badge = $('roleBadge');
+    badge.textContent = MODES[state.mode];
+    badge.classList.toggle('two', state.mode === 'two');
+  }
+
+  function subFor(now, cur, unit, d) {
+    var diff = now - cur;
+    if (Math.abs(diff) < 1e-9) return { text: 'unchanged', cls: '' };
+    return { text: (diff > 0 ? 'raise by ' : 'cut by ') + f(Math.abs(diff), d) + unit, cls: diff > 0 ? 'up' : 'down' };
+  }
+
+  function renderDecision() {
+    var g = state.game, p = g.p, last = g.last(), done = g.done();
+    var dec = decisions();
+    var hf = humanFed(), hs = humanFiscal();
+    // Panels: who controls what.
+    $('panelFiscal').classList.toggle('computer', !hs);
+    $('panelFed').classList.toggle('computer', !hf);
+    $('fiscalWho').textContent = hs ? (state.mode === 'two' ? 'Player 1' : 'You') : 'Computer: ' + M.FISCAL_RULES[state.fiscalRule].short;
+    $('fedWho').textContent = hf ? (state.mode === 'two' ? 'Player 2' : 'You') : 'Computer: ' + M.FED_RULES[state.fedRule].short;
+
+    // Fiscal panel
+    $('gOut').textContent = f(dec.G) + '% of GDP';
+    $('tOut').textContent = f(dec.T) + '% of GDP';
+    var gs = subFor(dec.G, last.Gset, ' pts'), ts = subFor(dec.T, last.Tset, ' pts');
+    $('gSub').textContent = gs.text; $('gSub').className = 'step-sub ' + gs.cls;
+    $('tSub').textContent = ts.text; $('tSub').className = 'step-sub ' + ts.cls;
+    var deficit = dec.G - dec.T;
+    var note = 'Budget ' + (deficit > 0 ? 'deficit ' : deficit < 0 ? 'surplus ' : 'balance ') + f(Math.abs(deficit)) + '% of GDP.';
+    if (p.fiscalLag > 0) {
+      note += ' Decisions take effect ' + (p.fiscalLag === 1 ? 'next quarter' : 'in ' + plural(p.fiscalLag, 'quarter')) + '.';
+      var pend = g.pendingFiscal();
+      if (pend.length && (Math.abs(pend[0].G - last.G) > 1e-9 || Math.abs(pend[0].T - last.T) > 1e-9))
+        note += ' Already in the pipeline: G ' + f(pend[0].G) + '%, T ' + f(pend[0].T) + '%.';
+    }
+    if (!hs) note = 'The computer follows a ' + M.FISCAL_RULES[state.fiscalRule].short + ' and will set these this quarter. ' + note;
+    $('fiscalNote').textContent = note;
+    ['btnGDown', 'btnGUp', 'btnTDown', 'btnTUp'].forEach(function (id) { $(id).disabled = done || !hs; });
+    if (hs) {
+      $('btnGDown').disabled = done || dec.G <= p.gMin; $('btnGUp').disabled = done || dec.G >= p.gMax;
+      $('btnTDown').disabled = done || dec.T <= p.gMin; $('btnTUp').disabled = done || dec.T >= p.gMax;
+    }
+
+    // Fed panel
+    $('muOut').textContent = f(dec.mu) + '%';
+    var ms = subFor(dec.mu, last.mu, ' pts');
+    var rel = dec.mu - p.muBar;
+    $('muSub').textContent = (Math.abs(rel) < 1e-9 ? 'neutral' : (rel > 0 ? f(rel) + ' above neutral' : f(-rel) + ' below neutral')) + (ms.cls ? ', ' + ms.text + ' from last quarter' : '');
+    $('muSub').className = 'step-sub ' + ms.cls;
+    // Where LM would put the interest rate at last quarter's output.
+    var xNext = last.x * (1 + (dec.mu - last.pi - p.gBar) / 400);
+    var iHat = (p.e * last.Y - xNext + last.eta) / p.f;
+    if (p.zlb) iHat = Math.max(0, iHat);
+    var fedNote = $('fedNote');
+    fedNote.classList.toggle('trap', !!last.zlb);
+    if (last.zlb) fedNote.textContent = 'Liquidity trap: the interest rate is zero and the LM curve is flat. More money is simply held; it does not lower the rate or raise spending.';
+    else fedNote.textContent = (hf ? '' : 'The computer follows a ' + M.FED_RULES[state.fedRule].short + '. ') + 'At last quarter’s output this money growth would put the interest rate near ' + f(iHat, 1) + '% (now ' + f(last.i, 2) + '%).';
+    $('btnMuDown').disabled = done || !hf || dec.mu <= p.muMin;
+    $('btnMuUp').disabled = done || !hf || dec.mu >= p.muMax;
+
+    $('btnGo').disabled = done || !!state.demoTimer;
+    $('btnGo').textContent = done ? 'Term complete' : state.demoTimer ? 'Demo running…' : 'Run the quarter';
+    $('keysHint').innerHTML = state.mode === 'two'
+      ? 'Keys: <kbd>&uarr;</kbd> <kbd>&darr;</kbd> change G, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> change money growth, <kbd>Enter</kbd> runs the quarter.'
+      : 'Keys: <kbd>&uarr;</kbd> <kbd>&darr;</kbd> change ' + (state.mode === 'fed' ? 'money growth' : 'G') + ', <kbd>Enter</kbd> runs the quarter.';
+  }
+
+  var ICON = {
+    good: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2 5 8.5 9.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    warn: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5 11 10.5H1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 5v2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    crit: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 3.4v3M6 8.4v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  };
+  function chipFor(gap, unit) {
+    var a = Math.abs(gap);
+    var cls = a < 0.5 ? 'good' : a < 1.5 ? 'warn' : 'crit';
+    var txt = a < 0.5 ? 'On target' : f(a) + ' ' + (gap > 0 ? 'above' : 'below') + ' ' + unit;
+    return { cls: cls, html: ICON[cls], text: txt };
+  }
+  function tile(dl, opt) {
+    var d = document.createElement('div'); d.className = 'tile' + (opt.minor ? ' minor' : '');
+    var dt = document.createElement('dt');
+    if (opt.color) { var sw = document.createElement('span'); sw.className = 'swatch'; sw.style.borderColor = 'var(' + opt.color + ')'; dt.appendChild(sw); }
+    dt.appendChild(document.createTextNode(opt.label));
+    var dd = document.createElement('dd');
+    var v = document.createElement('span'); v.className = 'v'; v.textContent = opt.value; dd.appendChild(v);
+    if (opt.delta !== undefined) { var dl2 = document.createElement('span'); dl2.className = 'dlt'; dl2.textContent = opt.delta; dd.appendChild(dl2); }
+    d.appendChild(dt); d.appendChild(dd);
+    if (opt.chip) {
+      var c = document.createElement('span'); c.className = 'chip ' + opt.chip.cls;
+      c.innerHTML = opt.chip.html; c.appendChild(document.createTextNode(opt.chip.text));
+      d.appendChild(c);
+    }
+    dl.appendChild(d);
+  }
+
+  function renderTiles() {
+    var g = state.game, p = g.p, r = g.last(), prev = g.hist[g.hist.length - 2];
+    var dl = $('tiles'); dl.textContent = '';
+    tile(dl, { label: 'Inflation', color: '--pi', value: f(r.pi) + '%', delta: prev ? signed(r.pi - prev.pi) : undefined, chip: chipFor(r.pi - p.piStar, 'goal') });
+    tile(dl, { label: 'Unemployment', color: '--u', value: f(r.u) + '%', delta: prev ? signed(r.u - prev.u) : undefined, chip: chipFor(r.u - p.uN, 'natural') });
+    tile(dl, { label: 'Output gap', value: signed(r.y) + '%', delta: 'growth ' + f(r.g) + '%', minor: true });
+    tile(dl, { label: 'Interest rate', color: '--i', value: f(r.i, 2) + '%', delta: r.zlb ? 'zero bound' : 'real ' + f(r.r) + '%', minor: true });
+    tile(dl, { label: 'Expected inflation', value: f(r.EeNext) + '%', delta: 'for next quarter', minor: true });
+    tile(dl, { label: 'Investment', value: f(r.I) + '% of GDP', delta: prev ? signed(r.I - prev.I) : undefined, minor: true });
+    var dDebt = r.debt - p.debt0;
+    $('debtVal').textContent = f(r.debt, 0) + '% of GDP (' + signed(dDebt, 1) + ')';
+    var bar = $('debtBar');
+    bar.style.width = Math.max(2, Math.min(100, r.debt / 2)) + '%';
+    bar.className = dDebt > 12 ? 'crit' : dDebt > 5 ? 'warn' : '';
+  }
+
+  function renderCharts() {
+    var g = state.game, p = g.p;
+    var n = p.history + p.quarters;
+    var labels = [];
+    for (var t = 0; t < n; t++) labels.push(qLabel(p, t));
+    var data = g.hist.map(function (h) { return { pi: h.pi, u: h.u, i: h.i, mu: h.mu, y: h.y, G: h.G, T: h.T, zlb: h.zlb }; });
+    var shock = null;
+    if (g.done() && g.scenarioKey !== 'none') shock = { index: p.history + g.onset - 1, name: g.scenario.name };
+    C.timeSeries($('tsChart'), { n: n, historyLen: p.history, labels: labels, data: data, goalPi: p.piStar, goalU: p.uN, shock: shock });
+
+    var cur = g.last(), prev = g.hist[g.hist.length - 2];
+    var trail = g.hist.slice(-6).map(function (h) { return { Y: h.Y, r: h.r, y: h.y, pi: h.pi }; });
+    C.islm($('islmChart'), { cur: cur, prev: prev || null, trail: trail, p: p });
+    C.phillips($('pcChart'), { cur: cur, prev: prev || null, trail: trail, p: p });
+    C.budget($('budgetChart'), { n: n, historyLen: p.history, labels: labels, data: g.hist.map(function (h) { return { G: h.G, T: h.T }; }), Gbar: p.Gbar, Tbar: p.Tbar });
+    $('pcNote').textContent = 'Drawn for expected inflation of ' + f(cur.Ee) + '%' + (Math.abs(cur.nu) >= 0.5 ? ', shifted ' + (cur.nu > 0 ? 'up' : 'down') + ' ' + f(Math.abs(cur.nu)) + ' points by a supply shock' : '') + '. Slope ' + p.phi + ': each point of output gap adds ' + p.phi + ' points of inflation.';
+    $('budgetNote').textContent = 'Deficit ' + f(cur.deficit) + '% of GDP; debt ' + f(cur.debt, 0) + '% of GDP (' + signed(cur.debt - p.debt0) + ' over the game).';
+    renderCurves(cur, prev);
+  }
+
+  function isShift(p, a, b) { // horizontal shift of IS between records (in Y units)
+    return ((b.G - a.G) - p.MPC * (b.T - a.T) + (b.eps - a.eps)) / (1 - p.MPC);
+  }
+  function lmShift(p, a, b) { // horizontal shift of LM (in Y units)
+    return ((b.x - a.x) - (b.eta - a.eta)) / p.e;
+  }
+
+  function renderCurves(cur, prev) {
+    var p = state.game.p;
+    var dl = $('curves'); dl.textContent = '';
+    function row(cls, name, html) {
+      var d = document.createElement('div');
+      var dt = document.createElement('dt'); dt.className = cls; dt.textContent = name;
+      var dd = document.createElement('dd'); dd.innerHTML = html;
+      d.appendChild(dt); d.appendChild(dd); dl.appendChild(d);
+    }
+    var dIS = prev ? isShift(p, prev, cur) : 0, dLM = prev ? lmShift(p, prev, cur) : 0;
+    row('is', 'IS', 'G = <b>' + f(cur.G) + '</b>, T = <b>' + f(cur.T) + '</b> (% of GDP)' + (Math.abs(cur.eps) >= 0.5 ? ', spending shock <b>' + signed(cur.eps) + '</b>' : '') +
+      (prev ? '. Shifted <b>' + (dIS > 0 ? 'right' : 'left') + ' ' + f(Math.abs(dIS)) + '</b>' : ''));
+    row('lm', 'LM', 'Real balances M/P = <b>' + f(cur.x) + '</b>' + (prev ? ' (' + signed(cur.x - prev.x) + ')' : '') + (Math.abs(cur.eta) >= 0.5 ? ', money demand <b>' + signed(cur.eta) + '</b>' : '') +
+      ', drawn for E(&pi;) = <b>' + f(cur.Ee) + '%</b>' + (prev ? '. Shifted <b>' + (dLM > 0 ? 'right' : 'left') + ' ' + f(Math.abs(dLM)) + '</b>' : '') + (cur.zlb ? '. <b>Flat at i = 0.</b>' : ''));
+    row('lras', 'Ȳ', 'Potential output = 100. Output is <b>' + f(cur.Y) + '</b>, a gap of <b>' + signed(cur.y) + '%</b>.');
+    $('shiftNote').textContent = describeShift(cur, prev, p);
+  }
+
+  function describeShift(cur, prev, p) {
+    if (!prev) return 'The economy starts at the goal point, where IS and LM cross at potential output.';
+    var parts = [];
+    var dG = cur.G - prev.G, dT = cur.T - prev.T, dEps = cur.eps - prev.eps;
+    var dIS = isShift(p, prev, cur), dLM = lmShift(p, prev, cur);
+    if (Math.abs(dIS) >= 0.4) {
+      var why = [];
+      if (Math.abs(dG) >= 0.25) why.push((dG > 0 ? 'higher' : 'lower') + ' government purchases');
+      if (Math.abs(dT) >= 0.25) why.push((dT > 0 ? 'higher' : 'lower') + ' taxes');
+      if (Math.abs(dEps) >= 0.5) why.push('a ' + (dEps > 0 ? 'surge' : 'drop') + ' in private spending');
+      parts.push('IS shifted ' + (dIS > 0 ? 'right' : 'left') + ' by ' + f(Math.abs(dIS)) + (why.length ? ' because of ' + why.join(' and ') : '') + '.');
+    }
+    if (Math.abs(dLM) >= 0.4) {
+      var why2 = [];
+      var dMoney = cur.x - prev.x, dEta = cur.eta - prev.eta;
+      if (Math.abs(dMoney) >= 0.3) why2.push(cur.mu > prev.pi + p.gBar + 0.25 ? 'the Fed expanded real balances' : cur.mu < prev.pi + p.gBar - 0.25 ? 'the Fed let real balances shrink' : (dMoney > 0 ? 'falling prices raised real balances' : 'inflation ate into real balances'));
+      if (Math.abs(dEta) >= 0.5) why2.push('money demand ' + (dEta > 0 ? 'rose' : 'fell'));
+      parts.push('LM shifted ' + (dLM > 0 ? 'right' : 'left') + ' by ' + f(Math.abs(dLM)) + (why2.length ? ' as ' + why2.join(' and ') : '') + '.');
+    }
+    if (cur.zlb) parts.push('The interest rate is at zero: the LM curve is flat, so only IS shifts move output (the liquidity trap).');
+    else if (dG >= 0.5 && cur.i - prev.i > 0.2) parts.push('The higher interest rate crowded out investment: I fell ' + f(prev.I - cur.I) + ' points of GDP, so output rose by less than the Keynesian-cross multiplier.');
+    else if (dG >= 0.5 && cur.i - prev.i <= 0.2) parts.push('The Fed accommodated the fiscal expansion, so the interest rate barely moved and nothing was crowded out.');
+    if (!parts.length) parts.push('The curves barely moved this quarter.');
+    if (cur.y > 0.5) parts.push('Output is above potential, so inflation is running above expectations.');
+    else if (cur.y < -0.5) parts.push('Output is below potential, so inflation is running below expectations.');
+    return parts.join(' ');
+  }
+
+  function renderTable() {
+    var g = state.game, p = g.p, tb = $('dataTable').tBodies[0];
+    tb.textContent = '';
+    g.hist.forEach(function (h, t) {
+      var tr = document.createElement('tr');
+      if (t < p.history) tr.className = 'pre';
+      var cells = [qLabel(p, t).text, f(h.mu, 1), f(h.G, 1), f(h.T, 1), f(h.i, 2), f(h.r, 2), f(h.Y, 1) + ' (' + signed(h.y) + ')', f(h.pi, 2), f(h.u, 2), f(h.debt, 1)];
+      cells.forEach(function (c, j) {
+        var td = document.createElement(j === 0 ? 'th' : 'td');
+        if (j === 0) td.scope = 'row';
+        td.textContent = c; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  function setNews(n, when) {
+    $('newsHead').textContent = n.head;
+    $('newsDeck').textContent = n.deck;
+    $('newsDate').textContent = when;
+    var band = document.querySelector('.news');
+    band.classList.remove('flash'); void band.offsetWidth; band.classList.add('flash');
+  }
+
+  /* ------------------------------ end of game ------------------------------ */
+  function avg(a, k) { return a.reduce(function (s, r) { return s + r[k]; }, 0) / a.length; }
+  function max(a, k) { return Math.max.apply(null, a.map(function (r) { return r[k]; })); }
+
+  function showEnd() {
+    var g = state.game, p = g.p;
+    var you = g.played(), rules = g.counterfactual(RULES).slice(p.history), passive = g.counterfactual(PASSIVE).slice(p.history);
+    var s = M.score(p, you), sR = M.score(p, rules), sP = M.score(p, passive);
+    var debt = g.debtCheck(you);
+    var vFed = M.verdict(s.dist, 'fed', 0), vFis = M.verdict(s.dist, 'fiscal', debt.penalty);
+    $('fedGrade').textContent = vFed.grade; $('fedGrade').classList.toggle('bad', !vFed.ok);
+    $('fedVerdictTitle').textContent = vFed.title;
+    $('fedSummary').textContent = (humanFed() ? 'Your' : 'The computer’s') + ' monetary policy. ' + (vFed.ok ? 'The President sends the chair’s name to the Senate for another term.' : 'The President nominates someone else.');
+    $('fiscalGrade').textContent = vFis.grade; $('fiscalGrade').classList.toggle('bad', !vFis.ok);
+    $('fiscalVerdictTitle').textContent = vFis.title;
+    $('fiscalSummary').textContent = (humanFiscal() ? 'Your' : 'The computer’s') + ' fiscal policy. Debt ' + (debt.delta >= 0 ? 'rose' : 'fell') + ' ' + f(Math.abs(debt.delta)) + ' points of GDP: ' + debt.label.toLowerCase() + (debt.penalty ? ', which costs a grade.' : '.');
+    $('verdictFed').classList.toggle('dim', !humanFed());
+    $('verdictFiscal').classList.toggle('dim', !humanFiscal());
+    $('endSummary').textContent = 'Over the term, inflation averaged ' + f(avg(you, 'pi')) + '% and unemployment ' + f(avg(you, 'u')) + '%. Distance from the goals: ' + f(s.dist, 2) + ' points' +
+      (you.some(function (r) { return r.zlb; }) ? '. The interest rate hit zero in ' + plural(you.filter(function (r) { return r.zlb; }).length, 'quarter') + '.' : '.');
+    var sc = g.scenario;
+    $('shockName').textContent = sc.name + (g.scenarioKey !== 'none' ? ' (hit in ' + qLabel(p, p.history + g.onset - 1).text + ')' : '');
+    $('shockKind').textContent = sc.kind + ': ' + sc.curve + '.';
+    $('shockBlurb').textContent = sc.blurb;
+    $('shockLesson').textContent = sc.lesson;
+
+    var labels = you.map(function (_, i) { return qLabel(p, p.history + i).text; });
+    var cmp = $('compare'); cmp.textContent = '';
+    [['pi', 'Inflation', p.piStar], ['u', 'Unemployment', p.uN], ['i', 'Interest rate', null]].forEach(function (spec) {
+      var fig = document.createElement('figure');
+      var cap = document.createElement('figcaption'); cap.textContent = spec[1] + ' (%)';
+      var box = document.createElement('div'); box.className = 'chart';
+      fig.appendChild(cap); fig.appendChild(box); cmp.appendChild(fig);
+      fig._spec = spec;
+    });
+    var dlg = $('dlgEnd');
+    if (!dlg.open) dlg.showModal();
+    Array.prototype.forEach.call(cmp.children, function (fig) {
+      var spec = fig._spec;
+      C.compare(fig.querySelector('.chart'), { title: spec[1], key: spec[0], goal: spec[2], runs: { you: you, rules: rules, passive: passive }, labels: labels });
+    });
+
+    var tbl = $('scoreTable'); tbl.textContent = '';
+    var head = tbl.createTHead().insertRow();
+    ['Policy', 'Distance from goals', 'Inflation gap (RMS)', 'Unemployment gap (RMS)', 'Peak inflation', 'Peak unemployment', 'Debt added', 'Grade'].forEach(function (h) {
+      var th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th);
+    });
+    var body = tbl.createTBody();
+    var best = Math.min(s.dist, sR.dist, sP.dist);
+    var start = g.hist[p.history - 1].debt;
+    [['Your policy', s, you], ['Both on rules', sR, rules], ['Passive', sP, passive]].forEach(function (row) {
+      var tr = body.insertRow();
+      var th = document.createElement('th'); th.scope = 'row'; th.textContent = row[0]; tr.appendChild(th);
+      var sc2 = row[1], recs = row[2];
+      var cells = [f(sc2.dist, 2), f(sc2.rmsPi, 2), f(sc2.rmsU, 2), f(max(recs, 'pi')) + '%', f(max(recs, 'u')) + '%', signed(recs[recs.length - 1].debt - start) + ' pts', sc2.verdict.grade];
+      cells.forEach(function (c, j) { var td = tr.insertCell(); td.textContent = c; if (j === 0 && sc2.dist === best) td.className = 'best'; });
+    });
+    renderCharts();
+  }
+
+  /* ------------------------------ demo mode ------------------------------ */
+  function startDemo() {
+    stopDemo();
+    state.demoTimer = setInterval(function () {
+      if (!state.game || state.game.done()) { stopDemo(); return; }
+      var auto = state.game.ruleDecision(state.fedRule, state.fiscalRule);
+      state.setting = { mu: auto.mu, G: auto.G, T: auto.T };
+      playQuarter();
+    }, 2200);
+    renderDecision();
+  }
+  function stopDemo() {
+    if (state.demoTimer) { clearInterval(state.demoTimer); state.demoTimer = null; }
+    if (state.game) renderDecision();
+  }
+
+  /* ------------------------------ data export ------------------------------ */
+  function tableRows() {
+    var g = state.game, p = g.p;
+    var rows = [['Quarter', 'Money growth', 'Real balances (% of GDP)', 'G (% of GDP)', 'T (% of GDP)', 'Interest rate', 'Real rate', 'Output (potential = 100)', 'Output gap', 'Inflation', 'Expected inflation', 'Unemployment', 'Investment (% of GDP)', 'Deficit (% of GDP)', 'Debt (% of GDP)', 'Zero bound']];
+    g.hist.forEach(function (h, t) {
+      rows.push([qLabel(p, t).text, f(h.mu, 2), f(h.x, 2), f(h.G, 2), f(h.T, 2), f(h.i, 2), f(h.r, 2), f(h.Y, 2), f(h.y, 2), f(h.pi, 2), f(h.Ee, 2), f(h.u, 2), f(h.I, 2), f(h.deficit, 2), f(h.debt, 2), h.zlb ? 'yes' : '']);
+    });
+    if (g.done()) { rows.push([]); rows.push(['Shock', g.scenario.name]); rows.push(['Seed', String(g.seed)]); rows.push(['Mode', MODES[state.mode]]); }
+    return rows;
+  }
+  function copyTable() {
+    var text = tableRows().map(function (r) { return r.join('\t'); }).join('\n');
+    var msg = $('copyMsg');
+    var done = function () { msg.textContent = 'Copied. Paste into a spreadsheet.'; setTimeout(function () { msg.textContent = ''; }, 3000); };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e2) { msg.textContent = 'Select the table and copy it by hand.'; }
+      document.body.removeChild(ta);
+    }
+  }
+  function downloadCsv() {
+    var csv = tableRows().map(function (r) { return r.map(function (c) { return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'crowding-out-' + state.game.seed + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    $('copyMsg').textContent = 'If no download started, use Copy table instead.';
+    setTimeout(function () { $('copyMsg').textContent = ''; }, 4000);
+  }
+
+  /* ------------------------------ dialogs ------------------------------ */
+  function fillParamTable() {
+    var p = state.game ? state.game.p : M.mergeParams({}), tb = $('paramTable').tBodies[0];
+    var m = M.multipliers(p);
+    tb.textContent = '';
+    [
+      ['MPC', p.MPC, 'Marginal propensity to consume; Keynesian-cross multiplier 1/(1 − MPC) = ' + f(m.cross, 1)],
+      ['d', p.d, 'Investment lost per point of the real interest rate, % of potential GDP'],
+      ['e, f', p.e + ', ' + p.f, 'Money demand: response to income and to the nominal interest rate'],
+      ['φ', p.phi, 'Phillips-curve slope: inflation per point of output gap'],
+      ['λ', p.lambda, 'Speed of adaptive expectations (per quarter)'],
+      ['a', p.anchored ? p.anchor : 'off', p.anchored ? 'Pull of expectations toward 2% each quarter' : 'Anchoring switched off: expectations purely adaptive'],
+      ['π*', p.piStar + '%', 'Inflation goal'],
+      ['uⁿ', p.uN + '%', 'Natural rate of unemployment'],
+      ['r*', p.rStar + '%', 'Neutral real interest rate; neutral nominal rate = r* + π*'],
+      ['ḡ', p.gBar + '%', 'Growth of potential output; neutral money growth = π* + ḡ = ' + p.muBar + '%'],
+      ['Okun', p.okun, 'Points of output gap per point of unemployment'],
+      ['Ḡ, T̄', p.Gbar + ', ' + p.Tbar, 'Baseline purchases and taxes, % of GDP; the 1% deficit keeps debt stable at the baseline'],
+      ['debt₀', p.debt0 + '%', 'Starting government debt, % of GDP'],
+      ['lag', plural(p.fiscalLag, 'quarter'), 'Inside lag of fiscal policy'],
+      ['ZLB', p.zlb ? 'on' : 'off', 'Zero lower bound on the nominal interest rate']
+    ].forEach(function (r) {
+      var tr = tb.insertRow();
+      r.forEach(function (c) { var td = tr.insertCell(); td.textContent = c; });
+    });
+    $('multNote').textContent = 'Impact multipliers at these parameters: a one-point rise in G raises output ' + f(m.G, 2) + ' (' + f(m.cross, 1) + ' in the Keynesian cross: the rest is crowded out) and the interest rate ' + f(m.iG, 2) + ' points; a one-point rise in real balances raises output ' + f(m.M, 2) + ' and lowers the interest rate ' + f(-m.iM, 2) + ' points.';
+    $('anchorModel').textContent = p.anchored ? 'In this game a = ' + p.anchor + '.' : 'In this game anchoring is off.';
+  }
+
+  function fillSelect(sel, items) {
+    if (sel.options.length) return;
+    items.forEach(function (it) { var o = document.createElement('option'); o.value = it[0]; o.textContent = it[1]; sel.appendChild(o); });
+  }
+  function fillSettings() {
+    fillSelect($('setScenario'), [['random', 'Random (students don’t know)']].concat(M.SCENARIO_KEYS.concat(['none']).map(function (k) { return [k, M.SCENARIOS[k].name + ' — ' + M.SCENARIOS[k].kind.toLowerCase()]; })));
+    fillSelect($('setFedRule'), Object.keys(M.FED_RULES).map(function (k) { return [k, M.FED_RULES[k].name]; }));
+    fillSelect($('setFiscalRule'), Object.keys(M.FISCAL_RULES).map(function (k) { return [k, M.FISCAL_RULES[k].name]; }));
+    var o2 = state.opts, p = state.game.p;
+    $('setMode').value = state.mode;
+    $('setScenario').value = o2.scenario || 'random';
+    $('setFedRule').value = state.fedRule;
+    $('setFiscalRule').value = state.fiscalRule;
+    $('setOnset').value = o2.onset ? String(o2.onset) : '';
+    $('setSeed').value = o2.seed || '';
+    $('setQuarters').value = p.quarters;
+    $('setUn').value = p.uN;
+    $('setLag').value = String(p.fiscalLag);
+    $('setDebt').value = p.debt0;
+    $('setAnchor').checked = p.anchored;
+    $('setZlb').checked = p.zlb;
+    $('setDemo').checked = !!o2.demo;
+    updateShare();
+  }
+  function settingsFromForm() {
+    var seed = parseInt($('setSeed').value, 10);
+    var onset = parseInt($('setOnset').value, 10);
+    var params = {
+      quarters: clampInt($('setQuarters').value, 8, 40) || 16,
+      uN: parseFloat($('setUn').value) || M.DEFAULTS.uN,
+      fiscalLag: parseInt($('setLag').value, 10),
+      debt0: isNaN(parseFloat($('setDebt').value)) ? M.DEFAULTS.debt0 : parseFloat($('setDebt').value),
+      anchored: $('setAnchor').checked,
+      zlb: $('setZlb').checked
+    };
+    return {
+      mode: $('setMode').value,
+      fedRule: $('setFedRule').value,
+      fiscalRule: $('setFiscalRule').value,
+      scenario: $('setScenario').value,
+      seed: isNaN(seed) ? undefined : seed,
+      onset: isNaN(onset) ? undefined : onset,
+      params: params,
+      demo: $('setDemo').checked
+    };
+  }
+  function updateShare() {
+    var o = settingsFromForm();
+    var q = new URLSearchParams();
+    if (o.mode !== 'fed') q.set('mode', o.mode);
+    if (o.fedRule !== 'taylor') q.set('fed', o.fedRule);
+    if (o.fiscalRule !== 'countercyclical') q.set('fiscal', o.fiscalRule);
+    if (o.scenario && o.scenario !== 'random') q.set('scenario', o.scenario);
+    q.set('seed', String(o.seed || state.game.seed));
+    if (o.onset) q.set('onset', o.onset);
+    if (o.params.quarters !== 16) q.set('quarters', o.params.quarters);
+    if (o.params.uN !== M.DEFAULTS.uN) q.set('un', o.params.uN);
+    if (o.params.fiscalLag !== M.DEFAULTS.fiscalLag) q.set('flag', o.params.fiscalLag);
+    if (o.params.debt0 !== M.DEFAULTS.debt0) q.set('debt', o.params.debt0);
+    if (!o.params.anchored) q.set('anchor', '0');
+    if (!o.params.zlb) q.set('zlb', '0');
+    if (o.demo) q.set('demo', '1');
+    $('shareLink').textContent = '?' + q.toString();
+  }
+
+  /* ------------------------------ wiring ------------------------------ */
+  function wire() {
+    $('btnGDown').addEventListener('click', function () { nudge('G', -1); });
+    $('btnGUp').addEventListener('click', function () { nudge('G', 1); });
+    $('btnTDown').addEventListener('click', function () { nudge('T', -1); });
+    $('btnTUp').addEventListener('click', function () { nudge('T', 1); });
+    $('btnMuDown').addEventListener('click', function () { nudge('mu', -1); });
+    $('btnMuUp').addEventListener('click', function () { nudge('mu', 1); });
+    $('btnGo').addEventListener('click', playQuarter);
+    $('btnNew').addEventListener('click', function () { newGame({ mode: state.mode, fedRule: state.fedRule, fiscalRule: state.fiscalRule, params: state.opts.params }); });
+    $('btnHelp').addEventListener('click', function () {
+      var r = document.querySelector('#modePick input[value="' + state.mode + '"]'); if (r) r.checked = true;
+      $('dlgHelp').showModal();
+    });
+    $('btnModel').addEventListener('click', function () { fillParamTable(); $('dlgModel').showModal(); });
+    $('btnSettings').addEventListener('click', function () { fillSettings(); $('dlgSettings').showModal(); });
+    $('settingsForm').addEventListener('input', updateShare);
+    $('btnCopy').addEventListener('click', copyTable);
+    $('btnCsv').addEventListener('click', downloadCsv);
+
+    $('dlgHelp').addEventListener('close', function () {
+      var picked = document.querySelector('#modePick input:checked');
+      if (picked && picked.value !== state.mode) {
+        newGame({ mode: picked.value, fedRule: state.fedRule, fiscalRule: state.fiscalRule, scenario: state.opts.scenario, onset: state.opts.onset, seed: state.game.quarter() === 0 ? state.game.seed : undefined, params: state.opts.params });
+      }
+    });
+    $('dlgSettings').addEventListener('close', function () {
+      if ($('dlgSettings').returnValue === 'apply') newGame(settingsFromForm());
+    });
+    $('dlgEnd').addEventListener('close', function () {
+      var v = $('dlgEnd').returnValue;
+      C.hideTip();
+      var base = { mode: state.mode, fedRule: state.fedRule, fiscalRule: state.fiscalRule, params: state.opts.params };
+      if (v === 'new') newGame(Object.assign(base, { scenario: state.opts.scenario, onset: state.opts.onset }));
+      else if (v === 'replay') newGame(Object.assign(base, { scenario: state.game.scenarioKey, onset: state.game.onset, seed: state.game.seed }));
+    });
+    $('dlgEnd').addEventListener('cancel', function () { C.hideTip(); });
+
+    ['dlgHelp', 'dlgModel', 'dlgSettings', 'dlgEnd'].forEach(function (id) {
+      $(id).addEventListener('close', function () {
+        setTimeout(function () {
+          if (document.querySelector('dialog[open]')) return;
+          var go = $('btnGo');
+          if (!go.disabled) go.focus({ preventScroll: true });
+          else document.activeElement && document.activeElement.blur && document.activeElement.blur();
+        }, 0);
+      });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (document.querySelector('dialog[open]')) return;
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      var primary = state.mode === 'fed' ? 'mu' : 'G';
+      if (e.key === 'ArrowUp') { e.preventDefault(); nudge(primary, 1); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); nudge(primary, -1); }
+      else if (state.mode === 'two' && e.key === 'ArrowRight') { e.preventDefault(); nudge('mu', 1); }
+      else if (state.mode === 'two' && e.key === 'ArrowLeft') { e.preventDefault(); nudge('mu', -1); }
+      else if (e.key === 'Enter' && tag !== 'BUTTON' && tag !== 'SUMMARY') { e.preventDefault(); playQuarter(); }
+    });
+
+    var rt = null;
+    var redraw = function () { clearTimeout(rt); rt = setTimeout(function () { if (state.game) { renderCharts(); if ($('dlgEnd').open) showEnd(); } }, 120); };
+    if (window.ResizeObserver) new ResizeObserver(redraw).observe($('tsChart').parentNode);
+    else window.addEventListener('resize', redraw);
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq.addEventListener) mq.addEventListener('change', redraw);
+    }
+  }
+
+  wire();
+  var opts = readParams();
+  newGame(opts);
+  if (!opts.demo) {
+    var seen = false;
+    try { seen = sessionStorage.getItem('co-help') === '1'; sessionStorage.setItem('co-help', '1'); } catch (e) { seen = false; }
+    if (!seen) {
+      var r = document.querySelector('#modePick input[value="' + state.mode + '"]'); if (r) r.checked = true;
+      $('dlgHelp').showModal();
+    }
+  }
+})();
+</script>
+<!-- /build:body -->
+</body>
+</html>
