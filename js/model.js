@@ -29,7 +29,8 @@
  * works like a cut of qeEff*step in the rate that enters the spending
  * equation (C&T ch. 15: QE is used when the funds rate is near zero).
  * d_t are aggregate-demand shocks (shifts of AD), z_t are real shocks
- * (shifts of LRAS), c_t is a small price-level noise term.
+ * (shifts of LRAS), c_t are cost shocks (shifts of SRAS), each with a small
+ * random component. Unemployment is kept between 0.5% and 25%.
  *
  * The file works both in the browser (window.FedModel) and in Node
  * (module.exports) so the same code runs in the tests.
@@ -155,7 +156,7 @@
       kind: 'Large negative AD shock, plus a smaller real shock',
       curve: 'AD shifts far left; LRAS shifts left a little',
       blurb: 'A collapse in house prices triggers bank failures. Lending freezes, wealth falls and fear spreads. Broken financial intermediation also makes the economy less productive for a while.',
-      lesson: 'A very large drop in AD can push the right interest rate below zero. At the zero lower bound the Fed cannot cut further, so recovery is slower.',
+      lesson: 'A very large drop in AD can push the right interest rate below zero. At the zero lower bound the Fed cannot cut further and has to fall back on weaker tools such as quantitative easing, so recovery is slower.',
       d: geo(-7.0, 0.9), z: geo(-1.0, 0.8)
     },
     oil: {
@@ -237,6 +238,13 @@
     for (k in DEFAULTS) p[k] = DEFAULTS[k];
     if (over) for (k in over) if (over[k] !== undefined && over[k] !== null) p[k] = over[k];
     // The lag setting fills in omega, lagStages and lagVar unless they were given directly.
+    // Guard against bad values (for example from a mistyped web address).
+    function num(k2, lo, hi) {
+      var v = Number(p[k2]);
+      p[k2] = isFinite(v) ? clamp(v, lo, hi) : DEFAULTS[k2];
+    }
+    num('uStar', 2, 9); num('gBar', 0, 6); num('lags', 0, LAG_PRESETS.length - 1);
+    num('quarters', 4, 80); p.quarters = Math.round(p.quarters);
     p.lags = Math.max(0, Math.min(LAG_PRESETS.length - 1, Math.round(p.lags)));
     p.anchored = p.anchored !== false && p.anchored !== 'false' && p.anchored !== 0;
     p.cred0 = clamp(Number(p.cred0), 0, 1);
@@ -266,7 +274,9 @@
     var key = scenarioKey;
     if (!key || key === 'random') key = SCENARIO_KEYS[Math.floor(rand() * SCENARIO_KEYS.length)];
     if (!SCENARIOS[key]) key = 'none';
-    if (onset === undefined || onset === null) onset = 2 + Math.floor(rand() * 4); // game quarter 2-5
+    var randomOnset = 2 + Math.floor(rand() * 4); // game quarter 2-5
+    onset = Math.round(Number(onset));
+    if (!(onset >= 1 && onset <= p.quarters)) onset = randomOnset;  // also covers missing or invalid values
     var sc = SCENARIOS[key];
     var shocks = raw.map(function (r, t) {
       var gq = t - p.history + 1;      // game quarter number (1..quarters); <=0 is history
@@ -319,7 +329,7 @@
     // Solve AD (pi = S - g) with SRAS (pi = Ee + kappa*(g - gStar) + slack + c)
     var g = (S - Ee - sh.c - slack + p.kappa * gStar) / (1 + p.kappa);
     var pi = S - g;
-    var u = Math.max(0.5, prev.u - p.okun * (g - p.gBar - p.theta * sh.z) / 4);
+    var u = clamp(prev.u - p.okun * (g - p.gBar - p.theta * sh.z) / 4, 0.5, 25);
     var miss = Math.abs(pi - p.piStar);
     var cred = holdCred ? prev.cred : clamp(prev.cred + (miss < 1 ? 0.03 : -0.03 * (miss - 1)), 0, 1);
     var a = p.anchored ? p.anchor * cred : 0;
@@ -332,18 +342,33 @@
 
   /* ------------------------- benchmark policies ------------------------- */
 
+  // Inflation over the past four quarters: what the Fed knows when it meets.
+  function pastInflation(hist) {
+    var n = Math.min(4, hist.length), pi4 = 0;
+    for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
+    return pi4;
+  }
+  function allowed(p, i) { return clamp(roundStep(i, p.step), p.qe ? -p.qeMax : 0, p.iMax); }
+
   var RULES = {
     // Leave the rate where it started.
     hold: function (p, hist) { return hist[p.history - 1].set; },
     // The Taylor rule, using the data the Fed has when it meets: inflation
     // over the past four quarters and last quarter's unemployment rate.
     taylor: function (p, hist) {
-      var last = hist[hist.length - 1];
-      var n = Math.min(4, hist.length), pi4 = 0;
-      for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
-      var gap = -2 * (last.u - p.uStar);  // output gap via Okun's law
-      var i = p.rStar + pi4 + 0.5 * (pi4 - p.piStar) + 0.5 * gap;
-      return clamp(roundStep(i, p.step), p.qe ? -p.qeMax : 0, p.iMax);
+      var last = hist[hist.length - 1], pi4 = pastInflation(hist);
+      var gap = -(last.u - p.uStar) / p.okun;  // output gap via Okun's law
+      return allowed(p, p.rStar + pi4 + 0.5 * (pi4 - p.piStar) + 0.5 * gap);
+    },
+    // Nominal GDP level target: keep the LEVEL of nominal GDP on a path that
+    // grows at goal inflation plus normal growth (5%) from the start of the
+    // term. The gap is the running sum of quarterly misses in nominal GDP
+    // growth, in percent; the real rate moves one-for-one with it. Unlike the
+    // growth rule below, it makes up for past misses.
+    ngdpLevel: function (p, hist) {
+      var target = p.piStar + p.gBar, gap = 0;
+      for (var t = p.history; t < hist.length; t++) gap += (hist[t].S - target) / 4;
+      return allowed(p, p.rStar + pastInflation(hist) + 1.0 * gap);
     },
     // Constant nominal GDP growth (C&T ch. 16's nominal GDP rule: keep M~ + v~
     // growing at a steady rate). The target is goal inflation plus normal
@@ -352,10 +377,7 @@
     // rate one-for-one with the miss.
     ngdp: function (p, hist) {
       var last = hist[hist.length - 1];
-      var n = Math.min(4, hist.length), pi4 = 0;
-      for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
-      var i = p.rStar + pi4 + 1.0 * (last.S - (p.piStar + p.gBar));
-      return clamp(roundStep(i, p.step), p.qe ? -p.qeMax : 0, p.iMax);
+      return allowed(p, p.rStar + pastInflation(hist) + 1.0 * (last.S - (p.piStar + p.gBar)));
     }
   };
 

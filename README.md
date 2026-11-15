@@ -27,8 +27,8 @@ Reserve.
 * **Data tiles**: inflation, unemployment, growth, the funds rate, expected
   inflation, the real rate, and a Fed credibility meter.
 * **Results screen**: grade, the shock revealed with the textbook lesson, and a
-  comparison with a Taylor rule, a constant nominal GDP growth rule and never
-  changing the rate, under the same shocks.
+  comparison with a Taylor rule, a nominal GDP level target, a constant
+  nominal GDP growth rule and never changing the rate, under the same shocks.
 * **Data table** with copy and CSV export for homework.
 
 ## Running it

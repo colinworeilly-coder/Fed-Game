@@ -74,6 +74,11 @@ Suggested assignment of shocks:
   nominal GDP growth rule? In which shocks did discretion help, and where did
   the rules do better? Which rule did better after demand shocks, and which
   after the oil shock? Why?
+* **Growth target or level target?** After the financial crisis, compare the
+  nominal GDP level target with the constant-growth rule. Which kept rates low
+  for longer, and what happened to inflation and unemployment late in the
+  term? Why might "making up" lost nominal GDP be a mistake after the
+  pandemic shock?
 * **The zero lower bound.** In the financial crisis, what happened when the
   rate hit zero? How effective was QE compared with a rate cut?
 

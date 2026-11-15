@@ -241,6 +241,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .key-taylor { border-color: var(--accent); }
 .key-hold { border-top: 2px dashed var(--muted); }
 .key-ngdp { border-color: var(--ad); }
+.key-level { border-color: var(--pi); }
 
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -295,6 +296,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .cmp-you { stroke: var(--ink); stroke-width: 2.5; fill: none; }
 .cmp-taylor { stroke: var(--accent); stroke-width: 1.75; fill: none; }
 .cmp-ngdp { stroke: var(--ad); stroke-width: 1.75; fill: none; }
+.cmp-level { stroke: var(--pi); stroke-width: 1.75; fill: none; }
 .cmp-hold { stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 5 4; fill: none; }
 .cmp-goal { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 2 3; }
 
@@ -439,6 +441,10 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
 .compare figure { margin: 0; min-width: 0; }
 .compare figcaption { font-size: var(--fs-s); font-weight: 600; margin-bottom: 2px; }
 .score-table td.best { font-weight: 700; }
+.rules-note { font-size: var(--fs-s); color: var(--ink-2); }
+.rules-note summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.rules-note ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.rules-note b { color: var(--ink); }
 
 .tooltip {
   position: fixed; z-index: 50; pointer-events: none;
@@ -617,7 +623,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
       </div>
       <div>
         <h3>Your goals</h3>
-        <p>Inflation of <b class="goalPi">2%</b> and unemployment at its natural rate of <b class="goalU">4.5%</b>. Your term is 16 quarters. At the end, the President decides whether to reappoint you based on how close you stayed to both goals.</p>
+        <p>Inflation of <b class="goalPi">2%</b> and unemployment at its natural rate of <b class="goalU">4.5%</b>. Your term is <span class="termQuarters">16 quarters</span>. At the end, the President decides whether to reappoint you based on how close you stayed to both goals.</p>
       </div>
       <div>
         <h3>The catch</h3>
@@ -628,7 +634,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
         <p>Spending responds to the <b>real</b> rate: the funds rate minus expected inflation. If inflation expectations rise and you leave the funds rate alone, policy gets looser. The neutral funds rate is about <b class="neutralI">4%</b> when expected inflation is 2%.</p>
       </div>
     </div>
-    <p class="small name-note">You chair the Fed for one four-year term. The game's name comes from Milton Friedman, who warned that monetary policy works with &ldquo;long and variable lags.&rdquo;</p>
+    <p class="small name-note">You chair the Fed for one <span class="termYears">four-year</span> term. The game's name comes from Milton Friedman, who warned that monetary policy works with &ldquo;long and variable lags.&rdquo;</p>
     <div class="dlg-actions">
       <button class="btn primary" value="start" id="btnStart">Take office</button>
     </div>
@@ -728,14 +734,24 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     <div class="compare-legend">
       <span><span class="key key-you"></span>Your policy</span>
       <span><span class="key key-taylor"></span>Taylor rule</span>
+      <span><span class="key key-level"></span>Nominal GDP level target</span>
       <span><span class="key key-ngdp"></span>Constant nominal GDP growth</span>
       <span><span class="key key-hold"></span>Never change the rate</span>
     </div>
     <div class="compare" id="compare"></div>
     <div class="table-scroll"><table class="data score-table" id="scoreTable"></table></div>
-    <p class="small">Distance from goals is the root-mean-square gap of inflation and unemployment from their goals over your term. Under 1.3 points earns reappointment. The Taylor rule sets the funds rate at r* + &pi; + 0.5(&pi; &minus; 2) + 0.5&times;output gap, using the past year's inflation. The constant nominal GDP growth rule aims to keep nominal GDP growth (<i>M&#771;</i> + <i>v&#771;</i> = &pi; + <i>g</i>, the position of the AD curve) at <span class="ngdpTarget">5%</span>: it sets the funds rate at r* + &pi; + (last quarter's nominal GDP growth &minus; <span class="ngdpTarget">5%</span>).</p>
+    <p class="small">Distance from goals is the root-mean-square gap of inflation and unemployment from their goals over your term; the two gap columns show each part. Under 1.3 points earns reappointment.</p>
+    <details class="rules-note">
+      <summary>How the benchmark rules set the funds rate</summary>
+      <ul>
+        <li><b>Taylor rule:</b> r* + &pi; + 0.5(&pi; &minus; 2) + 0.5&times;output gap, using the past year's inflation and the output gap implied by unemployment.</li>
+        <li><b>Nominal GDP level target:</b> keeps the <i>level</i> of nominal GDP on a path growing <span class="ngdpTarget">5%</span> a year from the start of your term, so it makes up for past misses. Rate = r* + &pi; + (percent by which nominal GDP is above that path).</li>
+        <li><b>Constant nominal GDP growth:</b> aims to keep nominal GDP growth (<i>M&#771;</i> + <i>v&#771;</i> = &pi; + <i>g</i>, the position of the AD curve) at <span class="ngdpTarget">5%</span> each quarter and lets past misses go. Rate = r* + &pi; + (last quarter's nominal GDP growth &minus; <span class="ngdpTarget">5%</span>).</li>
+        <li><b>Never change the rate:</b> the funds rate stays where it was when you took office.</li>
+      </ul>
+    </details>
     <div class="dlg-actions">
-      <button class="btn ghost" value="close">Look at the charts</button>
+      <button class="btn ghost" value="close" autofocus>Look at the charts</button>
       <button class="btn ghost" value="replay" id="btnReplay">Replay the same economy</button>
       <button class="btn primary" value="new" id="btnAgain">Play a new game</button>
     </div>
@@ -776,7 +792,8 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
  * works like a cut of qeEff*step in the rate that enters the spending
  * equation (C&T ch. 15: QE is used when the funds rate is near zero).
  * d_t are aggregate-demand shocks (shifts of AD), z_t are real shocks
- * (shifts of LRAS), c_t is a small price-level noise term.
+ * (shifts of LRAS), c_t are cost shocks (shifts of SRAS), each with a small
+ * random component. Unemployment is kept between 0.5% and 25%.
  *
  * The file works both in the browser (window.FedModel) and in Node
  * (module.exports) so the same code runs in the tests.
@@ -902,7 +919,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
       kind: 'Large negative AD shock, plus a smaller real shock',
       curve: 'AD shifts far left; LRAS shifts left a little',
       blurb: 'A collapse in house prices triggers bank failures. Lending freezes, wealth falls and fear spreads. Broken financial intermediation also makes the economy less productive for a while.',
-      lesson: 'A very large drop in AD can push the right interest rate below zero. At the zero lower bound the Fed cannot cut further, so recovery is slower.',
+      lesson: 'A very large drop in AD can push the right interest rate below zero. At the zero lower bound the Fed cannot cut further and has to fall back on weaker tools such as quantitative easing, so recovery is slower.',
       d: geo(-7.0, 0.9), z: geo(-1.0, 0.8)
     },
     oil: {
@@ -984,6 +1001,13 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     for (k in DEFAULTS) p[k] = DEFAULTS[k];
     if (over) for (k in over) if (over[k] !== undefined && over[k] !== null) p[k] = over[k];
     // The lag setting fills in omega, lagStages and lagVar unless they were given directly.
+    // Guard against bad values (for example from a mistyped web address).
+    function num(k2, lo, hi) {
+      var v = Number(p[k2]);
+      p[k2] = isFinite(v) ? clamp(v, lo, hi) : DEFAULTS[k2];
+    }
+    num('uStar', 2, 9); num('gBar', 0, 6); num('lags', 0, LAG_PRESETS.length - 1);
+    num('quarters', 4, 80); p.quarters = Math.round(p.quarters);
     p.lags = Math.max(0, Math.min(LAG_PRESETS.length - 1, Math.round(p.lags)));
     p.anchored = p.anchored !== false && p.anchored !== 'false' && p.anchored !== 0;
     p.cred0 = clamp(Number(p.cred0), 0, 1);
@@ -1013,7 +1037,9 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     var key = scenarioKey;
     if (!key || key === 'random') key = SCENARIO_KEYS[Math.floor(rand() * SCENARIO_KEYS.length)];
     if (!SCENARIOS[key]) key = 'none';
-    if (onset === undefined || onset === null) onset = 2 + Math.floor(rand() * 4); // game quarter 2-5
+    var randomOnset = 2 + Math.floor(rand() * 4); // game quarter 2-5
+    onset = Math.round(Number(onset));
+    if (!(onset >= 1 && onset <= p.quarters)) onset = randomOnset;  // also covers missing or invalid values
     var sc = SCENARIOS[key];
     var shocks = raw.map(function (r, t) {
       var gq = t - p.history + 1;      // game quarter number (1..quarters); <=0 is history
@@ -1066,7 +1092,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     // Solve AD (pi = S - g) with SRAS (pi = Ee + kappa*(g - gStar) + slack + c)
     var g = (S - Ee - sh.c - slack + p.kappa * gStar) / (1 + p.kappa);
     var pi = S - g;
-    var u = Math.max(0.5, prev.u - p.okun * (g - p.gBar - p.theta * sh.z) / 4);
+    var u = clamp(prev.u - p.okun * (g - p.gBar - p.theta * sh.z) / 4, 0.5, 25);
     var miss = Math.abs(pi - p.piStar);
     var cred = holdCred ? prev.cred : clamp(prev.cred + (miss < 1 ? 0.03 : -0.03 * (miss - 1)), 0, 1);
     var a = p.anchored ? p.anchor * cred : 0;
@@ -1079,18 +1105,33 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
 
   /* ------------------------- benchmark policies ------------------------- */
 
+  // Inflation over the past four quarters: what the Fed knows when it meets.
+  function pastInflation(hist) {
+    var n = Math.min(4, hist.length), pi4 = 0;
+    for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
+    return pi4;
+  }
+  function allowed(p, i) { return clamp(roundStep(i, p.step), p.qe ? -p.qeMax : 0, p.iMax); }
+
   var RULES = {
     // Leave the rate where it started.
     hold: function (p, hist) { return hist[p.history - 1].set; },
     // The Taylor rule, using the data the Fed has when it meets: inflation
     // over the past four quarters and last quarter's unemployment rate.
     taylor: function (p, hist) {
-      var last = hist[hist.length - 1];
-      var n = Math.min(4, hist.length), pi4 = 0;
-      for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
-      var gap = -2 * (last.u - p.uStar);  // output gap via Okun's law
-      var i = p.rStar + pi4 + 0.5 * (pi4 - p.piStar) + 0.5 * gap;
-      return clamp(roundStep(i, p.step), p.qe ? -p.qeMax : 0, p.iMax);
+      var last = hist[hist.length - 1], pi4 = pastInflation(hist);
+      var gap = -(last.u - p.uStar) / p.okun;  // output gap via Okun's law
+      return allowed(p, p.rStar + pi4 + 0.5 * (pi4 - p.piStar) + 0.5 * gap);
+    },
+    // Nominal GDP level target: keep the LEVEL of nominal GDP on a path that
+    // grows at goal inflation plus normal growth (5%) from the start of the
+    // term. The gap is the running sum of quarterly misses in nominal GDP
+    // growth, in percent; the real rate moves one-for-one with it. Unlike the
+    // growth rule below, it makes up for past misses.
+    ngdpLevel: function (p, hist) {
+      var target = p.piStar + p.gBar, gap = 0;
+      for (var t = p.history; t < hist.length; t++) gap += (hist[t].S - target) / 4;
+      return allowed(p, p.rStar + pastInflation(hist) + 1.0 * gap);
     },
     // Constant nominal GDP growth (C&T ch. 16's nominal GDP rule: keep M~ + v~
     // growing at a steady rate). The target is goal inflation plus normal
@@ -1099,10 +1140,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     // rate one-for-one with the miss.
     ngdp: function (p, hist) {
       var last = hist[hist.length - 1];
-      var n = Math.min(4, hist.length), pi4 = 0;
-      for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
-      var i = p.rStar + pi4 + 1.0 * (last.S - (p.piStar + p.gBar));
-      return clamp(roundStep(i, p.step), p.qe ? -p.qeMax : 0, p.iMax);
+      return allowed(p, p.rStar + pastInflation(hist) + 1.0 * (last.S - (p.piStar + p.gBar)));
     }
   };
 
@@ -1358,6 +1396,10 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
   function tooltip() { return tip || (tip = document.getElementById('tooltip')); }
   function showTip(evt, title, rows) {
     var t = tooltip(); if (!t) return;
+    // A modal dialog sits in the browser's top layer, above everything else on
+    // the page, so the tooltip has to live inside the dialog to be seen.
+    var host = (evt.target && evt.target.closest && evt.target.closest('dialog[open]')) || document.body;
+    if (t.parentNode !== host) host.appendChild(t);
     t.textContent = '';
     var h = document.createElement('div'); h.className = 'tt-h'; h.textContent = title; t.appendChild(h);
     rows.forEach(function (r) {
@@ -1583,7 +1625,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
   }
 
   /* ------------------------------ compare ------------------------------ */
-  // opts: { title, key, goal, runs:{you,taylor,ngdp,hold}, labels }
+  // opts: { title, key, goal, runs:{you,taylor,level,ngdp,hold}, labels }
   function compare(container, opts) {
     var W = Math.max(240, container.clientWidth || 300);
     var H = Math.round(clamp(W * 0.62, 170, 230));
@@ -1592,8 +1634,13 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     var pw = W - m.l - m.r, ph = H - m.t - m.b;
     var runs = opts.runs, key = opts.key, n = runs.you.length;
     var vals = [opts.goal === null ? 0 : opts.goal];
-    ['you', 'taylor', 'ngdp', 'hold'].forEach(function (r) { runs[r].forEach(function (d) { vals.push(d[key]); }); });
-    var lo = Math.floor(Math.min.apply(null, vals) - 0.3), hi = Math.ceil(Math.max.apply(null, vals) + 0.3);
+    ['you', 'taylor', 'level', 'ngdp'].forEach(function (r) { runs[r].forEach(function (d) { vals.push(d[key]); }); });
+    var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+    // "Never change the rate" can run far off in a long term. Let it stretch
+    // the scale by at most the span of the other lines, and clip the rest.
+    var span = Math.max(vmax - vmin, 2);
+    runs.hold.forEach(function (d) { vmin = Math.min(vmin, Math.max(d[key], vmin - span)); vmax = Math.max(vmax, Math.min(d[key], vmax + span)); });
+    var lo = Math.floor(vmin - 0.3), hi = Math.ceil(vmax + 0.3);
     var st = niceStep(hi - lo, 4); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
     var X = function (i) { return m.l + i * pw / Math.max(1, n - 1); };
     var Y = function (v) { return m.t + (hi - v) * ph / (hi - lo); };
@@ -1604,8 +1651,11 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     }
     for (var q = 0; q < n; q += 4) el('text', { x: X(q), y: H - 6, 'text-anchor': q === 0 ? 'start' : 'middle' }, ax, 'Y' + (q / 4 + 1));
     if (opts.goal !== null) el('line', { 'class': 'cmp-goal', x1: m.l, x2: m.l + pw, y1: Y(opts.goal), y2: Y(opts.goal) }, svg);
-    ['hold', 'ngdp', 'taylor', 'you'].forEach(function (r) {
-      el('path', { 'class': 'cmp-' + r, d: path(runs[r].map(function (d, i) { return [X(i), Y(d[key])]; })) }, svg);
+    var clipId = 'cmpclip' + Math.floor(Math.random() * 1e6);
+    el('rect', { x: m.l, y: m.t - 2, width: pw + 2, height: ph + 4 }, el('clipPath', { id: clipId }, el('defs', null, svg)));
+    var lines = el('g', { 'clip-path': 'url(#' + clipId + ')' }, svg);
+    ['hold', 'ngdp', 'level', 'taylor', 'you'].forEach(function (r) {
+      el('path', { 'class': 'cmp-' + r, d: path(runs[r].map(function (d, i) { return [X(i), Y(d[key])]; })) }, lines);
     });
     var hit = el('rect', { 'class': 'hit', x: m.l, y: m.t, width: pw, height: ph }, svg);
     var cross = el('line', { 'class': 'cross', y1: m.t, y2: m.t + ph, visibility: 'hidden' }, svg);
@@ -1616,6 +1666,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
       showTip(evt, opts.title + ', ' + opts.labels[i], [
         { name: 'Your policy', value: fmt(runs.you[i][key], 2) + '%', color: cssVar('--ink') },
         { name: 'Taylor rule', value: fmt(runs.taylor[i][key], 2) + '%', color: cssVar('--accent') },
+        { name: 'NGDP level target', value: fmt(runs.level[i][key], 2) + '%', color: cssVar('--pi') },
         { name: 'Constant NGDP growth', value: fmt(runs.ngdp[i][key], 2) + '%', color: cssVar('--ad') },
         { name: 'No change', value: fmt(runs.hold[i][key], 2) + '%', color: cssVar('--muted') }
       ]);
@@ -1666,12 +1717,12 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     var q = new URLSearchParams(location.search);
     var o = {};
     if (q.get('scenario')) o.scenario = q.get('scenario');
-    if (q.get('seed')) o.seed = parseInt(q.get('seed'), 10);
-    if (q.get('onset')) o.onset = parseInt(q.get('onset'), 10);
+    if (!isNaN(parseInt(q.get('seed'), 10))) o.seed = parseInt(q.get('seed'), 10);
+    if (!isNaN(parseInt(q.get('onset'), 10))) o.onset = parseInt(q.get('onset'), 10);
     var params = {};
     if (q.get('quarters')) params.quarters = clampInt(q.get('quarters'), 8, 40);
-    if (q.get('ustar')) params.uStar = parseFloat(q.get('ustar'));
-    if (q.get('gbar')) params.gBar = parseFloat(q.get('gbar'));
+    if (!isNaN(parseFloat(q.get('ustar')))) params.uStar = parseFloat(q.get('ustar'));
+    if (!isNaN(parseFloat(q.get('gbar')))) params.gBar = parseFloat(q.get('gbar'));
     if (q.get('qe') === '0') params.qe = false;
     if (q.get('cred') !== null && !isNaN(parseFloat(q.get('cred')))) params.cred0 = Math.max(0, Math.min(100, parseFloat(q.get('cred')))) / 100;
     if (q.get('anchor') === '0') params.anchored = false;
@@ -1723,6 +1774,11 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     document.querySelectorAll('.neutralI').forEach(function (n) { n.textContent = f(p.rStar + p.piStar, 0) + '%'; });
     $('noteGoalPi').textContent = f(p.piStar, 0) + '%';
     $('noteGoalU').textContent = f(p.uStar, 1) + '%';
+    var yrs = p.quarters / 4, words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+    document.querySelectorAll('.termQuarters').forEach(function (n) { n.textContent = p.quarters + ' quarters'; });
+    document.querySelectorAll('.termYears').forEach(function (n) {
+      n.textContent = (yrs === Math.round(yrs) && words[yrs] ? words[yrs] + '-year' : p.quarters + '-quarter');
+    });
     var lt = lagText(p);
     $('lagHelp').textContent = lt.all;
     $('lagNote').hidden = p.lags === M.DEFAULTS.lags;
@@ -1748,9 +1804,10 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
   }
 
   /* ------------------------------ playing ------------------------------ */
-  function playQuarter() {
+  function playQuarter(fromDemo) {
     var g = state.game;
     if (!g || g.done()) return;
+    if (state.demoTimer && fromDemo !== true) return;  // the demo plays by itself
     g.play(state.setting);
     var t = g.hist.length - 1;
     setNews(News.headline(g, t), qLabel(g.p, t).text);
@@ -1763,7 +1820,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
   }
 
   function nudge(dir) {
-    var g = state.game; if (!g || g.done()) return;
+    var g = state.game; if (!g || g.done() || state.demoTimer) return;
     var p = g.p, lo = p.qe ? -p.qeMax : 0;
     state.setting = Math.max(lo, Math.min(p.iMax, M.roundStep(state.setting + dir * p.step, p.step)));
     renderDecision();
@@ -1872,7 +1929,9 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     tile(dl, { label: 'Real GDP growth', value: f(r.g) + '%', delta: 'Solow rate ' + f(p.gBar) + '%', minor: true });
     tile(dl, { label: 'Fed funds rate', color: '--i', value: f(r.i, 2) + '%', delta: r.qe > 0 ? '+ QE' : undefined, minor: true });
     tile(dl, { label: 'Expected inflation', value: f(r.EeNext) + '%', delta: 'for next quarter', minor: true });
-    tile(dl, { label: 'Real interest rate', value: f(r.r) + '%', delta: 'neutral ' + f(p.rStar) + '%', minor: true });
+    // Funds rate (with QE) minus the expected inflation shown beside it: the
+    // real rate that applies next quarter if the rate is left where it is.
+    tile(dl, { label: 'Real interest rate', value: f(r.iEff - r.EeNext) + '%', delta: 'neutral ' + f(p.rStar) + '%', minor: true });
     var pct = Math.round(r.cred * 100), credBox = document.querySelector('.cred');
     credBox.classList.toggle('off', !p.anchored);
     $('credVal').textContent = p.anchored ? pct + '%' : 'Off';
@@ -1933,9 +1992,13 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     }
     if (Math.abs(cur.c) >= 0.8) parts.push((cur.c > 0 ? 'Higher' : 'Lower') + ' costs pushed SRAS ' + (cur.c > 0 ? 'up' : 'down') + ' this quarter.');
     if (!parts.length) parts.push('The curves barely moved this quarter.');
-    var gap = cur.g - cur.gStar;
-    if (gap > 0.5) parts.push('Growth is above the Solow rate, so inflation is running above expectations.');
-    else if (gap < -0.5) parts.push('Growth is below the Solow rate, so inflation is running below expectations.');
+    // Only say why inflation differs from expectations when the growth gap
+    // really is pushing it that way (slack or cost shocks can outweigh it).
+    var gap = cur.g - cur.gStar, surprise = cur.pi - cur.Ee;
+    if (gap > 0.5 && surprise > 0.1) parts.push('Growth is above the Solow rate, so inflation is running above expectations.');
+    else if (gap < -0.5 && surprise < -0.1) parts.push('Growth is below the Solow rate, so inflation is running below expectations.');
+    else if (gap > 0.5) parts.push('Growth is above the Solow rate, which pushes inflation up along SRAS.');
+    else if (gap < -0.5) parts.push('Growth is below the Solow rate, which pulls inflation down along SRAS.');
     return parts.join(' ');
   }
 
@@ -1966,9 +2029,10 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
   /* ------------------------------ end of game ------------------------------ */
   function showEnd() {
     var g = state.game, p = g.p;
+    if (!g.done()) return;  // a new game was started before the results appeared
     var you = g.played(), taylor = g.counterfactual('taylor').slice(p.history), hold = g.counterfactual('hold').slice(p.history);
-    var ngdp = g.counterfactual('ngdp').slice(p.history);
-    var s = M.score(p, you), sT = M.score(p, taylor), sH = M.score(p, hold), sN = M.score(p, ngdp);
+    var ngdp = g.counterfactual('ngdp').slice(p.history), level = g.counterfactual('ngdpLevel').slice(p.history);
+    var s = M.score(p, you), sT = M.score(p, taylor), sH = M.score(p, hold), sN = M.score(p, ngdp), sL = M.score(p, level);
     document.querySelectorAll('.ngdpTarget').forEach(function (n) { n.textContent = f(p.piStar + p.gBar) + '%'; });
     var v = s.verdict;
     $('endGrade').textContent = v.grade;
@@ -1998,30 +2062,33 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
       fig._spec = spec;
     });
     var dlg = $('dlgEnd');
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) { dlg.returnValue = ''; dlg.showModal(); }
     Array.prototype.forEach.call(cmp.children, function (fig) {
       var spec = fig._spec;
-      C.compare(fig.querySelector('.chart'), { title: spec[1], key: spec[0], goal: spec[2], runs: { you: you, taylor: taylor, ngdp: ngdp, hold: hold }, labels: labels });
+      C.compare(fig.querySelector('.chart'), { title: spec[1], key: spec[0], goal: spec[2], runs: { you: you, taylor: taylor, level: level, ngdp: ngdp, hold: hold }, labels: labels });
     });
 
     var tbl = $('scoreTable'); tbl.textContent = '';
     var head = tbl.createTHead().insertRow();
-    ['Policy', 'Distance from goals', 'Inflation gap (RMS)', 'Unemployment gap (RMS)', 'Peak inflation', 'Peak unemployment', 'Grade'].forEach(function (h) {
+    ['Policy', 'Distance from goals', 'Inflation gap', 'Unemployment gap', 'Inflation range', 'Unemployment range', 'Grade'].forEach(function (h) {
       var th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th);
     });
     var body = tbl.createTBody();
-    var best = Math.min(s.dist, sT.dist, sN.dist, sH.dist);
-    [['Your policy', s, you], ['Taylor rule', sT, taylor], ['Constant nominal GDP growth', sN, ngdp], ['Never change the rate', sH, hold]].forEach(function (row) {
+    var best = Math.min(s.dist, sT.dist, sL.dist, sN.dist, sH.dist);
+    [['Your policy', s, you], ['Taylor rule', sT, taylor], ['Nominal GDP level target', sL, level], ['Constant nominal GDP growth', sN, ngdp], ['Never change the rate', sH, hold]].forEach(function (row) {
       var tr = body.insertRow();
       var th = document.createElement('th'); th.scope = 'row'; th.textContent = row[0]; tr.appendChild(th);
       var sc2 = row[1], recs = row[2];
-      var cells = [f(sc2.dist, 2), f(sc2.rmsPi, 2), f(sc2.rmsU, 2), f(max(recs, 'pi')) + '%', f(max(recs, 'u')) + '%', sc2.verdict.grade];
+      var cells = [f(sc2.dist, 2), f(sc2.rmsPi, 2), f(sc2.rmsU, 2), range(recs, 'pi'), range(recs, 'u'), sc2.verdict.grade];
       cells.forEach(function (c, j) { var td = tr.insertCell(); td.textContent = c; if (j === 0 && sc2.dist === best) td.className = 'best'; });
     });
     renderCharts();
   }
   function avg(a, k) { return a.reduce(function (s, r) { return s + r[k]; }, 0) / a.length; }
-  function max(a, k) { return Math.max.apply(null, a.map(function (r) { return r[k]; })); }
+  function range(a, k) {
+    var v = a.map(function (r) { return r[k]; });
+    return f(Math.min.apply(null, v)) + '% to ' + f(Math.max.apply(null, v)) + '%';
+  }
 
   /* ------------------------------ demo mode ------------------------------ */
   function startDemo() {
@@ -2029,7 +2096,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     state.demoTimer = setInterval(function () {
       if (!state.game || state.game.done()) { stopDemo(); return; }
       state.setting = state.game.last().set;
-      playQuarter();
+      playQuarter(true);
     }, 2200);
     renderDecision();
   }
@@ -2111,7 +2178,8 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     var o2 = state.opts, p = state.game.p;
     sel.value = o2.scenario || 'random';
     $('setOnset').value = o2.onset ? String(o2.onset) : '';
-    $('setSeed').value = o2.seed || '';
+    $('setSeed').value = (o2.seedAuto || o2.seed === undefined || o2.seed === null) ? '' : o2.seed;
+    state.linkSeed = 1 + Math.floor(Math.random() * 999999);  // used if the seed is left blank
     $('setQuarters').value = p.quarters;
     $('setUstar').value = p.uStar;
     $('setGbar').value = p.gBar;
@@ -2148,7 +2216,7 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     var o = settingsFromForm();
     var q = new URLSearchParams();
     if (o.scenario && o.scenario !== 'random') q.set('scenario', o.scenario);
-    q.set('seed', String(o.seed || state.game.seed));
+    q.set('seed', String(o.seed === undefined ? state.linkSeed : o.seed));
     if (o.onset) q.set('onset', o.onset);
     if (o.params.quarters !== 16) q.set('quarters', o.params.quarters);
     if (o.params.uStar !== M.DEFAULTS.uStar) q.set('ustar', o.params.uStar);
@@ -2181,20 +2249,32 @@ table.params td:last-child { text-align: left; white-space: normal; color: var(-
     $('btnCut').addEventListener('click', function () { nudge(-1); });
     $('btnRaise').addEventListener('click', function () { nudge(1); });
     $('btnGo').addEventListener('click', playQuarter);
-    $('btnNew').addEventListener('click', function () { newGame({ params: state.opts.params }); });
+    // "New game" keeps the instructor's shock and timing but draws a new economy.
+    $('btnNew').addEventListener('click', function () {
+      newGame({ params: state.opts.params, scenario: state.opts.scenario, onset: state.opts.onset });
+    });
     $('btnHelp').addEventListener('click', function () { $('dlgHelp').showModal(); });
     $('btnModel').addEventListener('click', function () {
       fillParamTable();
       $('lagModel').textContent = 'In this game: ' + lagText(state.game.p).all;
       $('dlgModel').showModal();
     });
-    $('btnSettings').addEventListener('click', function () { fillSettings(); $('dlgSettings').showModal(); });
+    $('btnSettings').addEventListener('click', function () {
+      fillSettings();
+      $('dlgSettings').returnValue = '';  // so closing with Escape never counts as "apply"
+      $('dlgSettings').showModal();
+    });
     $('settingsForm').addEventListener('input', updateShare);
     $('btnCopy').addEventListener('click', copyTable);
     $('btnCsv').addEventListener('click', downloadCsv);
 
     $('dlgSettings').addEventListener('close', function () {
-      if ($('dlgSettings').returnValue === 'apply') newGame(settingsFromForm());
+      if ($('dlgSettings').returnValue !== 'apply') return;
+      var o = settingsFromForm();
+      // With the seed left blank, start the economy the link above describes,
+      // so the instructor and the students who get the link see the same game.
+      if (o.seed === undefined) { o.seed = state.linkSeed; o.seedAuto = true; }
+      newGame(o);
     });
     $('dlgEnd').addEventListener('close', function () {
       var v = $('dlgEnd').returnValue;

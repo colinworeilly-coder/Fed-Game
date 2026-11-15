@@ -37,12 +37,12 @@
     var q = new URLSearchParams(location.search);
     var o = {};
     if (q.get('scenario')) o.scenario = q.get('scenario');
-    if (q.get('seed')) o.seed = parseInt(q.get('seed'), 10);
-    if (q.get('onset')) o.onset = parseInt(q.get('onset'), 10);
+    if (!isNaN(parseInt(q.get('seed'), 10))) o.seed = parseInt(q.get('seed'), 10);
+    if (!isNaN(parseInt(q.get('onset'), 10))) o.onset = parseInt(q.get('onset'), 10);
     var params = {};
     if (q.get('quarters')) params.quarters = clampInt(q.get('quarters'), 8, 40);
-    if (q.get('ustar')) params.uStar = parseFloat(q.get('ustar'));
-    if (q.get('gbar')) params.gBar = parseFloat(q.get('gbar'));
+    if (!isNaN(parseFloat(q.get('ustar')))) params.uStar = parseFloat(q.get('ustar'));
+    if (!isNaN(parseFloat(q.get('gbar')))) params.gBar = parseFloat(q.get('gbar'));
     if (q.get('qe') === '0') params.qe = false;
     if (q.get('cred') !== null && !isNaN(parseFloat(q.get('cred')))) params.cred0 = Math.max(0, Math.min(100, parseFloat(q.get('cred')))) / 100;
     if (q.get('anchor') === '0') params.anchored = false;
@@ -94,6 +94,11 @@
     document.querySelectorAll('.neutralI').forEach(function (n) { n.textContent = f(p.rStar + p.piStar, 0) + '%'; });
     $('noteGoalPi').textContent = f(p.piStar, 0) + '%';
     $('noteGoalU').textContent = f(p.uStar, 1) + '%';
+    var yrs = p.quarters / 4, words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+    document.querySelectorAll('.termQuarters').forEach(function (n) { n.textContent = p.quarters + ' quarters'; });
+    document.querySelectorAll('.termYears').forEach(function (n) {
+      n.textContent = (yrs === Math.round(yrs) && words[yrs] ? words[yrs] + '-year' : p.quarters + '-quarter');
+    });
     var lt = lagText(p);
     $('lagHelp').textContent = lt.all;
     $('lagNote').hidden = p.lags === M.DEFAULTS.lags;
@@ -119,9 +124,10 @@
   }
 
   /* ------------------------------ playing ------------------------------ */
-  function playQuarter() {
+  function playQuarter(fromDemo) {
     var g = state.game;
     if (!g || g.done()) return;
+    if (state.demoTimer && fromDemo !== true) return;  // the demo plays by itself
     g.play(state.setting);
     var t = g.hist.length - 1;
     setNews(News.headline(g, t), qLabel(g.p, t).text);
@@ -134,7 +140,7 @@
   }
 
   function nudge(dir) {
-    var g = state.game; if (!g || g.done()) return;
+    var g = state.game; if (!g || g.done() || state.demoTimer) return;
     var p = g.p, lo = p.qe ? -p.qeMax : 0;
     state.setting = Math.max(lo, Math.min(p.iMax, M.roundStep(state.setting + dir * p.step, p.step)));
     renderDecision();
@@ -243,7 +249,9 @@
     tile(dl, { label: 'Real GDP growth', value: f(r.g) + '%', delta: 'Solow rate ' + f(p.gBar) + '%', minor: true });
     tile(dl, { label: 'Fed funds rate', color: '--i', value: f(r.i, 2) + '%', delta: r.qe > 0 ? '+ QE' : undefined, minor: true });
     tile(dl, { label: 'Expected inflation', value: f(r.EeNext) + '%', delta: 'for next quarter', minor: true });
-    tile(dl, { label: 'Real interest rate', value: f(r.r) + '%', delta: 'neutral ' + f(p.rStar) + '%', minor: true });
+    // Funds rate (with QE) minus the expected inflation shown beside it: the
+    // real rate that applies next quarter if the rate is left where it is.
+    tile(dl, { label: 'Real interest rate', value: f(r.iEff - r.EeNext) + '%', delta: 'neutral ' + f(p.rStar) + '%', minor: true });
     var pct = Math.round(r.cred * 100), credBox = document.querySelector('.cred');
     credBox.classList.toggle('off', !p.anchored);
     $('credVal').textContent = p.anchored ? pct + '%' : 'Off';
@@ -304,9 +312,13 @@
     }
     if (Math.abs(cur.c) >= 0.8) parts.push((cur.c > 0 ? 'Higher' : 'Lower') + ' costs pushed SRAS ' + (cur.c > 0 ? 'up' : 'down') + ' this quarter.');
     if (!parts.length) parts.push('The curves barely moved this quarter.');
-    var gap = cur.g - cur.gStar;
-    if (gap > 0.5) parts.push('Growth is above the Solow rate, so inflation is running above expectations.');
-    else if (gap < -0.5) parts.push('Growth is below the Solow rate, so inflation is running below expectations.');
+    // Only say why inflation differs from expectations when the growth gap
+    // really is pushing it that way (slack or cost shocks can outweigh it).
+    var gap = cur.g - cur.gStar, surprise = cur.pi - cur.Ee;
+    if (gap > 0.5 && surprise > 0.1) parts.push('Growth is above the Solow rate, so inflation is running above expectations.');
+    else if (gap < -0.5 && surprise < -0.1) parts.push('Growth is below the Solow rate, so inflation is running below expectations.');
+    else if (gap > 0.5) parts.push('Growth is above the Solow rate, which pushes inflation up along SRAS.');
+    else if (gap < -0.5) parts.push('Growth is below the Solow rate, which pulls inflation down along SRAS.');
     return parts.join(' ');
   }
 
@@ -337,9 +349,10 @@
   /* ------------------------------ end of game ------------------------------ */
   function showEnd() {
     var g = state.game, p = g.p;
+    if (!g.done()) return;  // a new game was started before the results appeared
     var you = g.played(), taylor = g.counterfactual('taylor').slice(p.history), hold = g.counterfactual('hold').slice(p.history);
-    var ngdp = g.counterfactual('ngdp').slice(p.history);
-    var s = M.score(p, you), sT = M.score(p, taylor), sH = M.score(p, hold), sN = M.score(p, ngdp);
+    var ngdp = g.counterfactual('ngdp').slice(p.history), level = g.counterfactual('ngdpLevel').slice(p.history);
+    var s = M.score(p, you), sT = M.score(p, taylor), sH = M.score(p, hold), sN = M.score(p, ngdp), sL = M.score(p, level);
     document.querySelectorAll('.ngdpTarget').forEach(function (n) { n.textContent = f(p.piStar + p.gBar) + '%'; });
     var v = s.verdict;
     $('endGrade').textContent = v.grade;
@@ -369,30 +382,33 @@
       fig._spec = spec;
     });
     var dlg = $('dlgEnd');
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) { dlg.returnValue = ''; dlg.showModal(); }
     Array.prototype.forEach.call(cmp.children, function (fig) {
       var spec = fig._spec;
-      C.compare(fig.querySelector('.chart'), { title: spec[1], key: spec[0], goal: spec[2], runs: { you: you, taylor: taylor, ngdp: ngdp, hold: hold }, labels: labels });
+      C.compare(fig.querySelector('.chart'), { title: spec[1], key: spec[0], goal: spec[2], runs: { you: you, taylor: taylor, level: level, ngdp: ngdp, hold: hold }, labels: labels });
     });
 
     var tbl = $('scoreTable'); tbl.textContent = '';
     var head = tbl.createTHead().insertRow();
-    ['Policy', 'Distance from goals', 'Inflation gap (RMS)', 'Unemployment gap (RMS)', 'Peak inflation', 'Peak unemployment', 'Grade'].forEach(function (h) {
+    ['Policy', 'Distance from goals', 'Inflation gap', 'Unemployment gap', 'Inflation range', 'Unemployment range', 'Grade'].forEach(function (h) {
       var th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th);
     });
     var body = tbl.createTBody();
-    var best = Math.min(s.dist, sT.dist, sN.dist, sH.dist);
-    [['Your policy', s, you], ['Taylor rule', sT, taylor], ['Constant nominal GDP growth', sN, ngdp], ['Never change the rate', sH, hold]].forEach(function (row) {
+    var best = Math.min(s.dist, sT.dist, sL.dist, sN.dist, sH.dist);
+    [['Your policy', s, you], ['Taylor rule', sT, taylor], ['Nominal GDP level target', sL, level], ['Constant nominal GDP growth', sN, ngdp], ['Never change the rate', sH, hold]].forEach(function (row) {
       var tr = body.insertRow();
       var th = document.createElement('th'); th.scope = 'row'; th.textContent = row[0]; tr.appendChild(th);
       var sc2 = row[1], recs = row[2];
-      var cells = [f(sc2.dist, 2), f(sc2.rmsPi, 2), f(sc2.rmsU, 2), f(max(recs, 'pi')) + '%', f(max(recs, 'u')) + '%', sc2.verdict.grade];
+      var cells = [f(sc2.dist, 2), f(sc2.rmsPi, 2), f(sc2.rmsU, 2), range(recs, 'pi'), range(recs, 'u'), sc2.verdict.grade];
       cells.forEach(function (c, j) { var td = tr.insertCell(); td.textContent = c; if (j === 0 && sc2.dist === best) td.className = 'best'; });
     });
     renderCharts();
   }
   function avg(a, k) { return a.reduce(function (s, r) { return s + r[k]; }, 0) / a.length; }
-  function max(a, k) { return Math.max.apply(null, a.map(function (r) { return r[k]; })); }
+  function range(a, k) {
+    var v = a.map(function (r) { return r[k]; });
+    return f(Math.min.apply(null, v)) + '% to ' + f(Math.max.apply(null, v)) + '%';
+  }
 
   /* ------------------------------ demo mode ------------------------------ */
   function startDemo() {
@@ -400,7 +416,7 @@
     state.demoTimer = setInterval(function () {
       if (!state.game || state.game.done()) { stopDemo(); return; }
       state.setting = state.game.last().set;
-      playQuarter();
+      playQuarter(true);
     }, 2200);
     renderDecision();
   }
@@ -482,7 +498,8 @@
     var o2 = state.opts, p = state.game.p;
     sel.value = o2.scenario || 'random';
     $('setOnset').value = o2.onset ? String(o2.onset) : '';
-    $('setSeed').value = o2.seed || '';
+    $('setSeed').value = (o2.seedAuto || o2.seed === undefined || o2.seed === null) ? '' : o2.seed;
+    state.linkSeed = 1 + Math.floor(Math.random() * 999999);  // used if the seed is left blank
     $('setQuarters').value = p.quarters;
     $('setUstar').value = p.uStar;
     $('setGbar').value = p.gBar;
@@ -519,7 +536,7 @@
     var o = settingsFromForm();
     var q = new URLSearchParams();
     if (o.scenario && o.scenario !== 'random') q.set('scenario', o.scenario);
-    q.set('seed', String(o.seed || state.game.seed));
+    q.set('seed', String(o.seed === undefined ? state.linkSeed : o.seed));
     if (o.onset) q.set('onset', o.onset);
     if (o.params.quarters !== 16) q.set('quarters', o.params.quarters);
     if (o.params.uStar !== M.DEFAULTS.uStar) q.set('ustar', o.params.uStar);
@@ -552,20 +569,32 @@
     $('btnCut').addEventListener('click', function () { nudge(-1); });
     $('btnRaise').addEventListener('click', function () { nudge(1); });
     $('btnGo').addEventListener('click', playQuarter);
-    $('btnNew').addEventListener('click', function () { newGame({ params: state.opts.params }); });
+    // "New game" keeps the instructor's shock and timing but draws a new economy.
+    $('btnNew').addEventListener('click', function () {
+      newGame({ params: state.opts.params, scenario: state.opts.scenario, onset: state.opts.onset });
+    });
     $('btnHelp').addEventListener('click', function () { $('dlgHelp').showModal(); });
     $('btnModel').addEventListener('click', function () {
       fillParamTable();
       $('lagModel').textContent = 'In this game: ' + lagText(state.game.p).all;
       $('dlgModel').showModal();
     });
-    $('btnSettings').addEventListener('click', function () { fillSettings(); $('dlgSettings').showModal(); });
+    $('btnSettings').addEventListener('click', function () {
+      fillSettings();
+      $('dlgSettings').returnValue = '';  // so closing with Escape never counts as "apply"
+      $('dlgSettings').showModal();
+    });
     $('settingsForm').addEventListener('input', updateShare);
     $('btnCopy').addEventListener('click', copyTable);
     $('btnCsv').addEventListener('click', downloadCsv);
 
     $('dlgSettings').addEventListener('close', function () {
-      if ($('dlgSettings').returnValue === 'apply') newGame(settingsFromForm());
+      if ($('dlgSettings').returnValue !== 'apply') return;
+      var o = settingsFromForm();
+      // With the seed left blank, start the economy the link above describes,
+      // so the instructor and the students who get the link see the same game.
+      if (o.seed === undefined) { o.seed = state.linkSeed; o.seedAuto = true; }
+      newGame(o);
     });
     $('dlgEnd').addEventListener('close', function () {
       var v = $('dlgEnd').returnValue;

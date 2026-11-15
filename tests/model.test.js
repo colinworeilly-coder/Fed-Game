@@ -218,3 +218,47 @@ test('constant nominal GDP growth rule: targets 5% spending growth and beats doi
   }
   assert.ok(better > n * 0.95);
 });
+
+test('nominal GDP level target: makes up for past misses', () => {
+  const p = M.mergeParams({});
+  const T = p.piStar + p.gBar;
+  const rec = S => ({ pi: p.piStar, S });
+  const pre = Array.from({ length: p.history }, () => rec(T));
+  // On the path: neutral rate.
+  close(M.RULES.ngdpLevel(p, pre.concat([rec(T), rec(T)])), p.rStar + p.piStar);
+  // One quarter of nominal GDP growth 4 points too low leaves the level 1% below
+  // its path, so the rule keeps the rate 1 point lower even after growth is back at 5%.
+  const after = pre.concat([rec(T - 4), rec(T), rec(T)]);
+  close(M.RULES.ngdpLevel(p, after), p.rStar + p.piStar - 1);
+  close(M.RULES.ngdp(p, after), p.rStar + p.piStar, 1e-9);  // the growth rule lets bygones be bygones
+  // Pre-term history does not count toward the gap.
+  close(M.RULES.ngdpLevel(p, Array.from({ length: p.history }, () => rec(T + 3))), p.rStar + p.piStar);
+  // After a financial crisis the level target ends with lower unemployment than the growth rule.
+  let lower = 0;
+  for (let s = 1; s <= 30; s++) {
+    const g = new M.Game({ seed: s, scenario: 'financial' });
+    const L = g.counterfactual('ngdpLevel'), N = g.counterfactual('ngdp');
+    lower += L[L.length - 1].u < N[N.length - 1].u;
+  }
+  assert.ok(lower >= 27);
+});
+
+test('bad settings fall back to safe values', () => {
+  const p = M.mergeParams({ uStar: NaN, gBar: 99, lags: NaN, quarters: 'x', cred0: 'y' });
+  assert.equal(p.uStar, 4.5); assert.equal(p.gBar, 6); assert.equal(p.lags, 1); assert.equal(p.quarters, 16); assert.equal(p.cred0, 1);
+  for (const bad of [NaN, 0, -3, 99, 'abc']) {
+    const g = new M.Game({ seed: 2, scenario: 'oil', onset: bad });
+    assert.ok(g.onset >= 2 && g.onset <= 5, `onset ${bad} should fall back to a random quarter`);
+    assert.ok(g.hist.slice(0, g.p.history).every(r => Math.abs(r.z) < 1.5), 'the shock must not start before the term');
+  }
+  assert.equal(new M.Game({ seed: 2, scenario: 'oil', onset: 7 }).onset, 7);
+  const g = new M.Game({ seed: 2, params: { uStar: NaN } });
+  while (!g.done()) g.play(4);
+  assert.ok(g.hist.every(r => Number.isFinite(r.pi) && Number.isFinite(r.u)));
+});
+
+test('unemployment stays within its bounds even in a runaway economy', () => {
+  const g = new M.Game({ seed: 3, scenario: 'financial', params: { quarters: 40, cred0: 0 } });
+  const h = g.counterfactual('hold');
+  assert.ok(h.every(r => r.u >= 0.5 && r.u <= 25));
+});
