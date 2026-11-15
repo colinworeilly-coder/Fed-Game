@@ -46,6 +46,7 @@
     if (q.get('qe') === '0') params.qe = false;
     if (q.get('cred') !== null && !isNaN(parseFloat(q.get('cred')))) params.cred0 = Math.max(0, Math.min(100, parseFloat(q.get('cred')))) / 100;
     if (q.get('anchor') === '0') params.anchored = false;
+    if (q.get('adas') === '0') params.showAdas = false;
     if (q.get('lags') !== null) params.lags = clampInt(q.get('lags'), 0, M.LAG_PRESETS.length - 1);
     o.params = params;
     o.demo = q.get('demo') === '1';
@@ -96,6 +97,8 @@
     var lt = lagText(p);
     $('lagHelp').textContent = lt.all;
     $('lagNote').hidden = p.lags === M.DEFAULTS.lags;
+    $('adasCard').hidden = !p.showAdas;
+    document.querySelector('.layout').classList.toggle('no-adas', !p.showAdas);
     $('lagNote').textContent = 'Policy lags: ' + lt.name.toLowerCase() + '. ' + lt.speed;
     var head = 'New Fed chair takes office as the economy grows at a steady pace';
     var doubt = '';
@@ -260,6 +263,7 @@
     if (g.done() && g.scenarioKey !== 'none') shock = { index: p.history + g.onset - 1, name: g.scenario.name };
     C.timeSeries($('tsChart'), { n: n, historyLen: p.history, labels: labels, data: data, goalPi: p.piStar, goalU: p.uStar, shock: shock });
 
+    if (!p.showAdas) return;  // the instructor has hidden the AD-AS diagram
     var cur = g.last(), prev = g.hist[g.hist.length - 2];
     var pack = function (h) { return { S: h.S, Ee: h.Ee, gStar: h.gStar, c: h.c, slack: h.slack || 0, g: h.g, pi: h.pi }; };
     var trail = g.hist.slice(-6).map(function (h) { return { g: h.g, pi: h.pi }; });
@@ -334,7 +338,9 @@
   function showEnd() {
     var g = state.game, p = g.p;
     var you = g.played(), taylor = g.counterfactual('taylor').slice(p.history), hold = g.counterfactual('hold').slice(p.history);
-    var s = M.score(p, you), sT = M.score(p, taylor), sH = M.score(p, hold);
+    var ngdp = g.counterfactual('ngdp').slice(p.history);
+    var s = M.score(p, you), sT = M.score(p, taylor), sH = M.score(p, hold), sN = M.score(p, ngdp);
+    document.querySelectorAll('.ngdpTarget').forEach(function (n) { n.textContent = f(p.piStar + p.gBar) + '%'; });
     var v = s.verdict;
     $('endGrade').textContent = v.grade;
     $('endGrade').classList.toggle('bad', !v.ok);
@@ -366,7 +372,7 @@
     if (!dlg.open) dlg.showModal();
     Array.prototype.forEach.call(cmp.children, function (fig) {
       var spec = fig._spec;
-      C.compare(fig.querySelector('.chart'), { title: spec[1], key: spec[0], goal: spec[2], runs: { you: you, taylor: taylor, hold: hold }, labels: labels });
+      C.compare(fig.querySelector('.chart'), { title: spec[1], key: spec[0], goal: spec[2], runs: { you: you, taylor: taylor, ngdp: ngdp, hold: hold }, labels: labels });
     });
 
     var tbl = $('scoreTable'); tbl.textContent = '';
@@ -375,8 +381,8 @@
       var th = document.createElement('th'); th.scope = 'col'; th.textContent = h; head.appendChild(th);
     });
     var body = tbl.createTBody();
-    var best = Math.min(s.dist, sT.dist, sH.dist);
-    [['Your policy', s, you], ['Taylor rule', sT, taylor], ['Never change the rate', sH, hold]].forEach(function (row) {
+    var best = Math.min(s.dist, sT.dist, sN.dist, sH.dist);
+    [['Your policy', s, you], ['Taylor rule', sT, taylor], ['Constant nominal GDP growth', sN, ngdp], ['Never change the rate', sH, hold]].forEach(function (row) {
       var tr = body.insertRow();
       var th = document.createElement('th'); th.scope = 'row'; th.textContent = row[0]; tr.appendChild(th);
       var sc2 = row[1], recs = row[2];
@@ -484,6 +490,7 @@
     $('setLags').value = p.lags;
     $('setCred').value = Math.round(p.cred0 * 100);
     $('setAnchor').checked = p.anchored;
+    $('setAdas').checked = p.showAdas;
     $('setDemo').checked = !!o2.demo;
     updateShare();
   }
@@ -497,7 +504,8 @@
       qe: $('setQE').checked,
       lags: parseInt($('setLags').value, 10),
       cred0: parseInt($('setCred').value, 10) / 100,
-      anchored: $('setAnchor').checked
+      anchored: $('setAnchor').checked,
+      showAdas: $('setAdas').checked
     };
     return {
       scenario: $('setScenario').value,
@@ -518,6 +526,7 @@
     if (o.params.gBar !== M.DEFAULTS.gBar) q.set('gbar', o.params.gBar);
     if (!o.params.qe) q.set('qe', '0');
     if (o.params.lags !== M.DEFAULTS.lags) q.set('lags', o.params.lags);
+    if (!o.params.showAdas) q.set('adas', '0');
     if (!o.params.anchored) q.set('anchor', '0');
     else if (o.params.cred0 !== M.DEFAULTS.cred0) q.set('cred', Math.round(o.params.cred0 * 100));
     $('setCred').disabled = !o.params.anchored;

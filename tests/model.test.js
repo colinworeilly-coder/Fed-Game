@@ -197,3 +197,24 @@ test('switching anchoring off makes expectations purely adaptive', () => {
   const r = g.last();
   close(r.EeNext, r.Ee + g.p.lambda * (r.pi - r.Ee), 1e-12);
 });
+
+test('constant nominal GDP growth rule: targets 5% spending growth and beats doing nothing on demand shocks', () => {
+  const p = M.mergeParams({});
+  // At the goals with nominal GDP growing at 5%, the rule sets the neutral rate.
+  const steady = Array.from({ length: 4 }, () => ({ pi: p.piStar, S: p.piStar + p.gBar }));
+  close(M.RULES.ngdp(p, steady), p.rStar + p.piStar);
+  // Faster nominal GDP growth calls for a higher rate, one-for-one.
+  const hot = steady.slice(0, 3).concat([{ pi: p.piStar, S: p.piStar + p.gBar + 1 }]);
+  close(M.RULES.ngdp(p, hot), p.rStar + p.piStar + 1);
+  let better = 0, n = 0;
+  for (const k of ['fear', 'boom', 'fiscal', 'austerity']) {
+    for (let s = 1; s <= 20; s++, n++) {
+      const g = new M.Game({ seed: s, scenario: k });
+      const N = g.counterfactual('ngdp').slice(g.p.history), H = g.counterfactual('hold').slice(g.p.history);
+      const gap = run => Math.sqrt(run.reduce((a, r) => a + (r.S - 5) ** 2, 0) / run.length);
+      assert.ok(gap(N) < gap(H), `${k}/${s}: nominal GDP growth should stay closer to 5%`);
+      better += M.score(g.p, N).dist < M.score(g.p, H).dist;
+    }
+  }
+  assert.ok(better > n * 0.95);
+});

@@ -260,7 +260,7 @@
   }
 
   /* ------------------------------ compare ------------------------------ */
-  // opts: { title, key, goal, runs:{you,taylor,hold}, labels }
+  // opts: { title, key, goal, runs:{you,taylor,ngdp,hold}, labels }
   function compare(container, opts) {
     var W = Math.max(240, container.clientWidth || 300);
     var H = Math.round(clamp(W * 0.62, 170, 230));
@@ -269,7 +269,7 @@
     var pw = W - m.l - m.r, ph = H - m.t - m.b;
     var runs = opts.runs, key = opts.key, n = runs.you.length;
     var vals = [opts.goal === null ? 0 : opts.goal];
-    ['you', 'taylor', 'hold'].forEach(function (r) { runs[r].forEach(function (d) { vals.push(d[key]); }); });
+    ['you', 'taylor', 'ngdp', 'hold'].forEach(function (r) { runs[r].forEach(function (d) { vals.push(d[key]); }); });
     var lo = Math.floor(Math.min.apply(null, vals) - 0.3), hi = Math.ceil(Math.max.apply(null, vals) + 0.3);
     var st = niceStep(hi - lo, 4); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
     var X = function (i) { return m.l + i * pw / Math.max(1, n - 1); };
@@ -281,7 +281,7 @@
     }
     for (var q = 0; q < n; q += 4) el('text', { x: X(q), y: H - 6, 'text-anchor': q === 0 ? 'start' : 'middle' }, ax, 'Y' + (q / 4 + 1));
     if (opts.goal !== null) el('line', { 'class': 'cmp-goal', x1: m.l, x2: m.l + pw, y1: Y(opts.goal), y2: Y(opts.goal) }, svg);
-    ['hold', 'taylor', 'you'].forEach(function (r) {
+    ['hold', 'ngdp', 'taylor', 'you'].forEach(function (r) {
       el('path', { 'class': 'cmp-' + r, d: path(runs[r].map(function (d, i) { return [X(i), Y(d[key])]; })) }, svg);
     });
     var hit = el('rect', { 'class': 'hit', x: m.l, y: m.t, width: pw, height: ph }, svg);
@@ -293,6 +293,7 @@
       showTip(evt, opts.title + ', ' + opts.labels[i], [
         { name: 'Your policy', value: fmt(runs.you[i][key], 2) + '%', color: cssVar('--ink') },
         { name: 'Taylor rule', value: fmt(runs.taylor[i][key], 2) + '%', color: cssVar('--accent') },
+        { name: 'Constant NGDP growth', value: fmt(runs.ngdp[i][key], 2) + '%', color: cssVar('--ad') },
         { name: 'No change', value: fmt(runs.hold[i][key], 2) + '%', color: cssVar('--muted') }
       ]);
     });

@@ -95,7 +95,7 @@
       </section>
     </aside>
 
-    <section class="card adas-card" aria-labelledby="adasTitle">
+    <section class="card adas-card" id="adasCard" aria-labelledby="adasTitle">
       <div class="card-head">
         <h2 id="adasTitle">The AD&ndash;AS model this quarter</h2>
         <ul class="legend">
@@ -227,6 +227,7 @@
         <div class="range-ends" aria-hidden="true"><span>0%: no pull toward 2% at first</span><span>100%: anchored at 2%</span></div>
         <output id="credOut" for="setCred"></output>
       </div>
+      <label class="check" for="setAdas"><input id="setAdas" type="checkbox" checked> Show the AD&ndash;AS diagram to students</label>
       <label class="check" for="setQE"><input id="setQE" type="checkbox" checked> Allow quantitative easing at a zero funds rate</label>
       <label class="check" for="setDemo"><input id="setDemo" type="checkbox"> Classroom demo: hold the rate and play every quarter automatically</label>
     </div>
@@ -259,11 +260,12 @@
     <div class="compare-legend">
       <span><span class="key key-you"></span>Your policy</span>
       <span><span class="key key-taylor"></span>Taylor rule</span>
+      <span><span class="key key-ngdp"></span>Constant nominal GDP growth</span>
       <span><span class="key key-hold"></span>Never change the rate</span>
     </div>
     <div class="compare" id="compare"></div>
     <div class="table-scroll"><table class="data score-table" id="scoreTable"></table></div>
-    <p class="small">Distance from goals is the root-mean-square gap of inflation and unemployment from their goals over your term. Under 1.3 points earns reappointment. The Taylor rule sets the funds rate at r* + &pi; + 0.5(&pi; &minus; 2) + 0.5&times;output gap, using the past year's inflation.</p>
+    <p class="small">Distance from goals is the root-mean-square gap of inflation and unemployment from their goals over your term. Under 1.3 points earns reappointment. The Taylor rule sets the funds rate at r* + &pi; + 0.5(&pi; &minus; 2) + 0.5&times;output gap, using the past year's inflation. The constant nominal GDP growth rule aims to keep nominal GDP growth (<i>M&#771;</i> + <i>v&#771;</i> = &pi; + <i>g</i>, the position of the AD curve) at <span class="ngdpTarget">5%</span>: it sets the funds rate at r* + &pi; + (last quarter's nominal GDP growth &minus; <span class="ngdpTarget">5%</span>).</p>
     <div class="dlg-actions">
       <button class="btn ghost" value="close">Look at the charts</button>
       <button class="btn ghost" value="replay" id="btnReplay">Replay the same economy</button>

@@ -27,8 +27,8 @@ Reserve.
 * **Data tiles**: inflation, unemployment, growth, the funds rate, expected
   inflation, the real rate, and a Fed credibility meter.
 * **Results screen**: grade, the shock revealed with the textbook lesson, and a
-  comparison with a Taylor rule and with never changing the rate, under the
-  same shocks.
+  comparison with a Taylor rule, a constant nominal GDP growth rule and never
+  changing the rate, under the same shocks.
 * **Data table** with copy and CSV export for homework.
 
 ## Running it
@@ -49,8 +49,9 @@ No build step and no dependencies. Either:
   natural rate, the Solow rate, the term length, a **policy lags** slider
   (from short and predictable to long and variable), a **starting
   credibility** slider, and a switch that turns off anchoring of expectations
-  to 2% (so a lasting stimulus moves the economy up LRAS to higher inflation),
-  and gives a link that recreates the same economy for the whole class.
+  to 2% (so a lasting stimulus moves the economy up LRAS to higher inflation).
+  It can also hide the AD–AS diagram from students. It gives a link that
+  recreates the same economy for the whole class.
 
 ## Development
 

@@ -247,30 +247,37 @@ square root of the average miss over the term, in percentage points.
 | 1.3 – 2.0 | D | Not reappointed |
 | ≥ 2.0 | F | Not reappointed |
 
-At the end of the game the same shocks are replayed under two benchmark
+At the end of the game the same shocks are replayed under three benchmark
 policies so students can compare:
 
 * **Never change the rate**: the funds rate stays where it started.
 * **Taylor rule**: i = r\* + π̄ + 0.5(π̄ − 2) + 0.5·gap, where π̄ is inflation
   over the past four quarters and the output gap is −2(u − u\*) from Okun's law.
+* **Constant nominal GDP growth**: C&T's nominal GDP rule ("keep Mv growing at
+  a constant rate"). In the model nominal GDP growth is π + g = S = M̃ + ṽ,
+  the position of the AD curve, and the target is π\* + ḡ = 5%. The Fed sees
+  last quarter's nominal GDP growth and sets i = r\* + π̄ + 1·(S<sub>t−1</sub>
+  − 5%), moving the real rate one-for-one with the miss. Because it targets
+  the growth rate, not a level path, it lets bygones be bygones: it does not
+  try to make up for lost nominal GDP after a recession.
 
 ### Calibration check
 
 Median distance and share of games reappointed, 200 random seeds per shock
 (`npm test` checks the main patterns):
 
-| Shock | Never change: median | reappointed | Taylor rule: median | reappointed |
-|---|---|---|---|---|
-| A wave of fear | 2.49 | 0% | 1.01 | 100% |
-| Stock market and housing boom | 2.74 | 0% | 1.07 | 97% |
-| Financial crisis | 5.42 | 0% | 1.89 | 0% |
-| Oil price shock | 1.37 | 43% | 1.14 | 99% |
-| Productivity boom | 1.23 | 57% | 0.75 | 100% |
-| Fiscal expansion | 2.53 | 0% | 1.00 | 99% |
-| Strong dollar | 0.81 | 90% | 0.44 | 100% |
-| Fiscal tightening | 2.42 | 0% | 0.96 | 100% |
-| Pandemic | 1.60 | 16% | 1.03 | 99% |
-| Trade war | 1.38 | 44% | 1.06 | 100% |
+| Shock | Never change: median | reappointed | Taylor rule: median | reappointed | Constant NGDP growth: median | reappointed |
+|---|---|---|---|---|---|---|
+| A wave of fear | 2.49 | 0% | 1.01 | 100% | 0.85 | 100% |
+| Stock market and housing boom | 2.74 | 0% | 1.07 | 97% | 0.89 | 100% |
+| Financial crisis | 5.42 | 0% | 1.89 | 0% | 1.56 | 4% |
+| Oil price shock | 1.37 | 43% | 1.14 | 99% | 1.19 | 96% |
+| Productivity boom | 1.23 | 57% | 0.75 | 100% | 0.88 | 100% |
+| Fiscal expansion | 2.53 | 0% | 1.00 | 99% | 0.84 | 100% |
+| Strong dollar | 0.81 | 90% | 0.44 | 100% | 0.37 | 100% |
+| Fiscal tightening | 2.42 | 0% | 0.96 | 100% | 0.81 | 100% |
+| Pandemic | 1.60 | 16% | 1.03 | 99% | 0.71 | 100% |
+| Trade war | 1.38 | 44% | 1.06 | 100% | 1.12 | 99% |
 
 Patterns worth pointing out in class:
 
@@ -282,6 +289,12 @@ Patterns worth pointing out in class:
 * The financial crisis drives the right rate below zero. The Taylor rule hits
   the zero lower bound; a player who cuts early and adds QE can do better than
   the rule, but rarely gets an A.
+* The nominal GDP rule beats the Taylor rule on demand shocks, which are
+  exactly shocks to nominal GDP growth, and does best of the three in the
+  financial crisis (C&T's argument that a nominal GDP rule would have made
+  2008 milder). It does slightly worse on real shocks, where holding nominal
+  GDP growth steady means accepting the fall in real growth as higher
+  inflation.
 * Two shocks (strong dollar, productivity boom) can often be ridden out without
   any change, as in the original San Francisco Fed game. Not every shock needs
   a response.

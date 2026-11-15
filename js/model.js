@@ -58,6 +58,7 @@
     cred0: 1.0,     // credibility at the start of the term, 0..1 (held through the pre-game quarters)
     quarters: 16,   // length of the term (4 years)
     history: 6,     // quarters of pre-game history shown on the chart
+    showAdas: true, // show the AD-AS diagram to players (instructor setting)
     iMax: 20,       // highest rate allowed
     step: 0.25,     // size of one rate move
     qe: true,       // allow quantitative easing at the zero lower bound
@@ -342,6 +343,18 @@
       for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
       var gap = -2 * (last.u - p.uStar);  // output gap via Okun's law
       var i = p.rStar + pi4 + 0.5 * (pi4 - p.piStar) + 0.5 * gap;
+      return clamp(roundStep(i, p.step), p.qe ? -p.qeMax : 0, p.iMax);
+    },
+    // Constant nominal GDP growth (C&T ch. 16's nominal GDP rule: keep M~ + v~
+    // growing at a steady rate). The target is goal inflation plus normal
+    // growth (5% by default). The Fed sees last quarter's nominal GDP growth,
+    // which in the model is spending growth S = pi + g, and moves the real
+    // rate one-for-one with the miss.
+    ngdp: function (p, hist) {
+      var last = hist[hist.length - 1];
+      var n = Math.min(4, hist.length), pi4 = 0;
+      for (var j = 1; j <= n; j++) pi4 += hist[hist.length - j].pi / n;
+      var i = p.rStar + pi4 + 1.0 * (last.S - (p.piStar + p.gBar));
       return clamp(roundStep(i, p.step), p.qe ? -p.qeMax : 0, p.iMax);
     }
   };
