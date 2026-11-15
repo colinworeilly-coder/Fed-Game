@@ -126,7 +126,8 @@
   /* ------------------------------ playing ------------------------------ */
   function playQuarter(fromDemo) {
     var g = state.game;
-    if (!g || g.done()) return;
+    if (!g) return;
+    if (g.done()) { showEnd(); return; }
     if (state.demoTimer && fromDemo !== true) return;  // the demo plays by itself
     g.play(state.setting);
     var t = g.hist.length - 1;
@@ -202,12 +203,12 @@
     $('btnCut').classList.toggle('qe', atZlb);
     $('btnCut').title = atZlb ? 'The funds rate is at zero. Pressing this adds a round of quantitative easing.' : '';
     out.parentNode.classList.toggle('qe', s < 0);
-    $('btnGo').disabled = done || !!state.demoTimer;
+    $('btnGo').disabled = !!state.demoTimer;
     $('btnCut').disabled = done || s <= (p.qe ? -p.qeMax : 0);
     $('btnRaise').disabled = done || s >= p.iMax;
     $('btnCut').querySelector('small').textContent = (s <= 0 && p.qe) ? 'QE' : 'Cut';
     $('btnCut').setAttribute('aria-label', (s <= 0 && p.qe) ? 'Add a round of quantitative easing' : 'Cut the rate by a quarter point');
-    $('btnGo').textContent = done ? 'Term complete' : state.demoTimer ? 'Demo running\u2026' :
+    $('btnGo').textContent = done ? 'View results' : state.demoTimer ? 'Demo running\u2026' :
       (same ? 'Hold the rate and run the quarter' : 'Set rate and run the quarter');
   }
 
@@ -297,20 +298,41 @@
     $('shiftNote').textContent = describeShift(cur, prev, p);
   }
 
+  function describeSrasShift(cur, prev, p) {
+    // At a fixed growth rate, the vertical shift is the change in the full
+    // SRAS intercept, not just expected inflation. Match the plotted curve.
+    var changes = [
+      { delta: cur.Ee - prev.Ee, up: 'higher expected inflation', down: 'lower expected inflation' },
+      { delta: cur.c - prev.c, up: 'higher costs', down: 'lower costs' },
+      { delta: (cur.slack || 0) - (prev.slack || 0), up: 'a tighter labor market', down: 'a looser labor market' },
+      { delta: -p.kappa * (cur.gStar - prev.gStar), up: 'a lower Solow growth rate', down: 'a higher Solow growth rate' }
+    ];
+    var net = changes.reduce(function (sum, c) { return sum + c.delta; }, 0);
+    var up = [], down = [];
+    changes.forEach(function (c) {
+      if (c.delta >= 0.05) up.push(c.up);
+      else if (c.delta <= -0.05) down.push(c.down);
+    });
+    if (Math.abs(net) < 0.15 && !up.length && !down.length) return '';
+    var text = Math.abs(net) >= 0.15
+      ? 'SRAS shifted ' + (net > 0 ? 'up' : 'down') + ' by ' + f(Math.abs(net)) + ' points overall.'
+      : 'SRAS changed little overall.';
+    function causes(items, direction) {
+      if (!items.length) return '';
+      var words = items.length === 1 ? items[0] : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+      return ' ' + words.charAt(0).toUpperCase() + words.slice(1) + ' pushed it ' + direction + '.';
+    }
+    return text + causes(up, 'up') + causes(down, 'down');
+  }
+
   function describeShift(cur, prev, p) {
     if (!prev) return 'The economy starts close to the goal point, where AD crosses LRAS at 2% inflation.';
     var parts = [];
-    var dS = cur.S - prev.S, dZ = cur.gStar - prev.gStar, dE = cur.Ee - prev.Ee;
+    var dS = cur.S - prev.S, dZ = cur.gStar - prev.gStar;
     if (Math.abs(dS) >= 0.4) parts.push('AD shifted ' + (dS > 0 ? 'right' : 'left') + ' as spending growth ' + (dS > 0 ? 'rose' : 'fell') + ' by ' + f(Math.abs(dS)) + ' points.');
     if (Math.abs(dZ) >= 0.6) parts.push('LRAS shifted ' + (dZ > 0 ? 'right' : 'left') + ': a real shock ' + (dZ > 0 ? 'raised' : 'lowered') + ' the Solow growth rate to ' + f(cur.gStar) + '%.');
-    if (Math.abs(dE) >= 0.15) parts.push('SRAS shifted ' + (dE > 0 ? 'up' : 'down') + ' because expected inflation ' + (dE > 0 ? 'rose' : 'fell') + ' to ' + f(cur.Ee) + '%.');
-    if (Math.abs(cur.slack || 0) >= 0.25) {
-      var ug = Math.abs(cur.slack / p.phi);
-      parts.push(cur.slack > 0
-        ? 'Unemployment is ' + f(ug) + ' points below its natural rate, so wages are rising faster than expected: the tight labor market holds SRAS ' + f(cur.slack) + ' points higher.'
-        : 'Unemployment is ' + f(ug) + ' points above its natural rate, so wage growth is slowing: slack holds SRAS ' + f(-cur.slack) + ' points lower.');
-    }
-    if (Math.abs(cur.c) >= 0.8) parts.push((cur.c > 0 ? 'Higher' : 'Lower') + ' costs pushed SRAS ' + (cur.c > 0 ? 'up' : 'down') + ' this quarter.');
+    var sras = describeSrasShift(cur, prev, p);
+    if (sras) parts.push(sras);
     if (!parts.length) parts.push('The curves barely moved this quarter.');
     // Only say why inflation differs from expectations when the growth gap
     // really is pushing it that way (slack or cost shocks can outweigh it).
@@ -534,6 +556,7 @@
   }
   function updateShare() {
     var o = settingsFromForm();
+    $('setOnset').max = String(o.params.quarters);
     var q = new URLSearchParams();
     if (o.scenario && o.scenario !== 'random') q.set('scenario', o.scenario);
     q.set('seed', String(o.seed === undefined ? state.linkSeed : o.seed));

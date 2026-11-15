@@ -278,7 +278,8 @@
     // "Never change the rate" can run far off in a long term. Let it stretch
     // the scale by at most the span of the other lines, and clip the rest.
     var span = Math.max(vmax - vmin, 2);
-    runs.hold.forEach(function (d) { vmin = Math.min(vmin, Math.max(d[key], vmin - span)); vmax = Math.max(vmax, Math.min(d[key], vmax + span)); });
+    var lowerLimit = vmin - span, upperLimit = vmax + span;
+    runs.hold.forEach(function (d) { vmin = Math.min(vmin, Math.max(d[key], lowerLimit)); vmax = Math.max(vmax, Math.min(d[key], upperLimit)); });
     var lo = Math.floor(vmin - 0.3), hi = Math.ceil(vmax + 0.3);
     var st = niceStep(hi - lo, 4); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
     var X = function (i) { return m.l + i * pw / Math.max(1, n - 1); };
